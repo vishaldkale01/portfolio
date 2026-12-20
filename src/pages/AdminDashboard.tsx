@@ -1,7 +1,6 @@
 import { PublicationFeedback } from '../components/admin/PublicationFeedback';
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
 import { useAdmin } from '../context/AdminContext';
 import { useTheme } from '../context/ThemeContext';
 import { Settings } from '../components/Settings';
@@ -89,14 +88,8 @@ export function AdminDashboard() {
           )}
 
           <main className={`min-w-0 ${isLearningTab ? 'px-0 py-0' : 'px-4 sm:px-6 lg:px-8 py-4'}`}>
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={activeTab}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -20 }}
-                className="space-y-8"
-              >
+            {/* Render the selected panel immediately; an exit animation must never block admin navigation. */}
+            <div key={activeTab} className="space-y-8">
                 {activeTab === 'skills' && <SkillsTab />}
                 {activeTab === 'project-types' && <ProjectTypesTab />}
                 {activeTab === 'projects' && <ProjectsTab />}
@@ -108,8 +101,7 @@ export function AdminDashboard() {
                     <Settings />
                   </div>
                 )}
-              </motion.div>
-            </AnimatePresence>
+            </div>
           </main>
         </div>
       </div>
