@@ -1,120 +1,60 @@
 import type { ReactNode } from 'react';
-import { motion } from 'framer-motion';
-import { Project, Experience } from '../../types';
+import { Link } from 'react-router-dom';
+import type { Project, Experience } from '../../types';
+import { Tag } from '../ui/Tag';
+import { EngineeringHighlights } from './EngineeringHighlights';
 
 interface CurrentWorkSectionProps {
   projects: Project[];
   experiences: Experience[];
+  showProjects: boolean;
+  showExperiences: boolean;
   projectFeedback?: ReactNode;
   experienceFeedback?: ReactNode;
 }
 
-export function CurrentWorkSection({ projects, experiences, projectFeedback, experienceFeedback }: CurrentWorkSectionProps) {
+export function CurrentWorkSection({ projects, experiences, showProjects, showExperiences, projectFeedback, experienceFeedback }: CurrentWorkSectionProps) {
   const currentExperiences = experiences.filter(exp => exp.isCurrentRole);
   const currentProjects = projects.filter(p => p.isCurrentProject);
-
-  if (currentExperiences.length === 0 && currentProjects.length === 0 && !projectFeedback && !experienceFeedback) {
-    return null;
-  }
-
   return (
-    <section id="projects" className="section-shell">
-      <motion.h2 
-        initial={{ opacity: 0 }}
-        whileInView={{ opacity: 1 }}
-        viewport={{ once: true }}
-        className="section-title text-center mb-14"
-      >
-        Current Work
-      </motion.h2>
-
-      <div className="grid md:grid-cols-2 gap-8 md:gap-12 items-start">
-        {experienceFeedback || (currentExperiences.length > 0 && (
-          <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-          >
-            {currentExperiences.map(experience => (
-              <article key={experience._id} className="tech-card mb-6">
-                <h3 className="text-xl md:text-2xl font-bold text-gray-800 dark:text-gray-200 mb-1">
-                  {experience.role}
-                </h3>
-                <h4 className="text-base md:text-lg text-primary mb-3">
-                  {experience.company}
-                </h4>
-                <p className="text-gray-600 dark:text-gray-400 mb-4 leading-relaxed">
-                  {experience.description}
-                </p>
-                <div className="flex flex-wrap gap-2 mb-4">
-                  {experience.technologies.map((tech, index) => (
-                    <span
-                      key={index}
-                      className="px-3 py-1 text-sm bg-primary/10 text-primary rounded-full"
-                    >
-                      {tech}
-                    </span>
-                  ))}
-                </div>
-                <ul className="space-y-2.5">
-                  {experience.responsibilities.map((resp, index) => (
-                    <li key={index} className="flex items-start space-x-2 text-gray-700 dark:text-gray-300">
-                      <svg className="w-5 h-5 mt-1 text-primary flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                      </svg>
-                      <span>{resp}</span>
-                    </li>
-                  ))}
-                </ul>
-              </article>
-            ))}
-          </motion.div>
-        ))}
-
-        {projectFeedback || (currentProjects.length > 0 && (
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-          >
-            <h3 className="text-xl md:text-2xl font-bold text-gray-800 dark:text-gray-200 mb-6">
-              Recent Projects
-            </h3>
-            <div className="space-y-6">
-              {currentProjects.map(project => (
-                <article key={project._id} className="tech-card group">
-                  <h4 className="text-xl font-semibold text-gray-800 dark:text-gray-200 mb-2">
-                    {project.title}
-                  </h4>
-                  <div className="flex flex-wrap gap-2 mb-3">
-                    {project.projectTypes.map((type) => (
-                      <span 
-                        key={type}
-                        className="px-2 py-1 text-xs rounded-full bg-secondary/10 text-secondary"
-                      >
-                        {type}
-                      </span>
-                    ))}
-                  </div>
-                  <p className="text-gray-600 dark:text-gray-400 mb-4 leading-relaxed">
-                    {project.description}
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {project.techStack.map((tech) => (
-                      <span
-                        key={tech}
-                        className="px-3 py-1 text-sm bg-secondary/10 text-secondary rounded-full"
-                      >
-                        {tech}
-                      </span>
-                    ))}
-                  </div>
-                </article>
-              ))}
+    <>
+      {showProjects && <section aria-labelledby="projects-title" id="projects" className="border-y border-line bg-canvas">
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+            <h2 id="projects-title" className="section-title">Featured engineering work</h2>
+            <Link to="/projects" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-action-text underline underline-offset-4">All projects →</Link>
+          </div>
+          <EngineeringHighlights />
+          <h3 className="mb-4 mt-8 text-lg font-semibold text-ink">Current portfolio projects</h3>
+          {projectFeedback || <div className="grid gap-3 md:grid-cols-2">
+            {currentProjects.map(project => <article key={project._id ?? project.title} className="rounded-xl border border-line bg-surface p-5">
+              <h4 className="text-lg font-semibold text-ink">{project.title}</h4>
+              <p className="mt-2 text-sm leading-relaxed text-ink-muted">{project.description}</p>
+              <div className="mt-4 flex flex-wrap gap-2">{project.projectTypes.map(type => <Tag key={type} tone="info">{type}</Tag>)}{project.techStack.map((tech, i) => <Tag key={`${tech}-${i}`}>{tech}</Tag>)}</div>
+            </article>)}
+          </div>}
+        </div>
+      </section>}
+      {showExperiences && <section aria-labelledby="experience-title" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+          <h2 id="experience-title" className="section-title">Professional experience</h2>
+          <Link to="/experience" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-action-text underline underline-offset-4">Full experience →</Link>
+        </div>
+        {experienceFeedback || <div className="space-y-4">
+          {currentExperiences.map(experience => <article key={experience._id ?? experience.company} className="grid gap-5 rounded-xl border border-line bg-surface p-5 md:grid-cols-[1fr_2fr] sm:p-7">
+            <div>
+              <Tag tone="success">Current role</Tag>
+              <h3 className="mt-3 text-xl font-semibold text-ink">{experience.role}</h3>
+              <p className="mt-1 font-medium text-action-text">{experience.company}</p>
             </div>
-          </motion.div>
-        ))}
-      </div>
-    </section>
+            <div className="min-w-0 space-y-4 text-sm leading-relaxed text-ink-muted">
+              <p>{experience.description}</p>
+              <ul className="list-disc space-y-2 pl-5">{experience.responsibilities.map((responsibility, index) => <li key={index}>{responsibility}</li>)}</ul>
+              <div className="flex flex-wrap gap-2">{experience.technologies.map((tech, index) => <Tag key={index}>{tech}</Tag>)}</div>
+            </div>
+          </article>)}
+        </div>}
+      </section>}
+    </>
   );
 }
