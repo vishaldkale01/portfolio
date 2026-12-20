@@ -1,7 +1,5 @@
-import {lazy,Suspense,useEffect,useState,useCallback} from 'react';
+import {lazy,Suspense,useState,useCallback} from 'react';
 import {useNavigate,useSearchParams} from 'react-router-dom';
-import {api} from '../utils/api';
-import type {Settings as AppSettings} from '../types';
 import type {AdminSection} from '../types/admin';
 import {adminDestinations,adminPath,adminSection} from '../utils/adminNavigation';
 import {AdminShell} from '../components/admin/ui/AdminShell';
@@ -20,20 +18,11 @@ const Settings=lazy(()=>import('../components/Settings').then(m=>({default:m.Set
 export function AdminDashboard() {
   const [params]=useSearchParams();
   const navigate=useNavigate();
-  const [visibility,setVisibility]=useState({showSettings:true,showLearning:true});
+  const [settingsDirty,setSettingsDirty]=useState(false);
   const overview=useAdminOverview();
   const publication=usePublication();
-  useEffect(()=>{
-    let active=true;
-    const update=(settings:AppSettings)=>{
-      if(active&&settings.visibility)setVisibility({showSettings:settings.visibility.showAdmin??true,showLearning:settings.visibility.showLearning??true});
-    };
-    void api.getLive<AppSettings>('/settings').then(response=>{if('data' in response)update(response.data);});
-    const listener=(event:Event)=>update((event as CustomEvent<AppSettings>).detail);
-    window.addEventListener('settings:updated',listener);
-    return()=>{active=false;window.removeEventListener('settings:updated',listener);};
-  },[]);
-  const items=adminDestinations(visibility.showSettings,visibility.showLearning);
+  // Public visibility flags must not lock the authenticated admin out of its own tools.
+  const items=adminDestinations();
   const section=adminSection(params.get('tab'),items);
   const addSkill=()=>navigate("/admin/dashboard?tab=skills&add=skill");
   const addProject=()=>navigate("/admin/dashboard?tab=projects&add=project");
@@ -44,18 +33,18 @@ export function AdminDashboard() {
   const select=(target:AdminSection)=>{
     if(items.some(item=>item.id===target))navigate(adminPath(target));
   };
-  return <AdminShell active={section} items={items} pending={overview.state.status==='success'?(overview.state.data.counts.unreadMessages??overview.state.data.counts.pendingReplies):undefined} publication={publication} onSelect={select} onAddSkill={addSkill} onAddProject={addProject} onAddExperience={addExperience}>
-    {section==='overview'?<AdminOverviewPanel state={overview.state} refresh={overview.refresh} publication={publication} onSelect={select} canEditSettings={visibility.showSettings} onAddSkill={addSkill} onAddProject={addProject} onAddExperience={addExperience}/>:
+  return <AdminShell active={section} items={items} pending={overview.state.status==='success'?(overview.state.data.counts.unreadMessages??overview.state.data.counts.pendingReplies):undefined} publication={publication} navigationDirty={settingsDirty} onSelect={select} onAddSkill={addSkill} onAddProject={addProject} onAddExperience={addExperience}>
+    {section==='overview'?<AdminOverviewPanel state={overview.state} refresh={overview.refresh} publication={publication} onSelect={select} canEditSettings={true} onAddSkill={addSkill} onAddProject={addProject} onAddExperience={addExperience}/>:
       <Suspense fallback={<State kind="loading" title="Loading section"/>}>
         <div key={section} className="min-w-0 space-y-5">
-          {!['skills','projects','project-types','experiences','contacts'].includes(section)&&<h1 className="text-3xl font-semibold tracking-tight">{items.find(item=>item.id===section)?.label}</h1>}
+          {!['skills','projects','project-types','experiences','contacts','settings'].includes(section)&&<h1 className="text-3xl font-semibold tracking-tight">{items.find(item=>item.id===section)?.label}</h1>}
           {/* The existing CRUD panels remain functional until their dedicated rebuild PRs. */}
           {section==='skills'&&<SkillsTab addRequested={params.get('add')==='skill'} onAddHandled={clearAdd}/>}
           {section==='projects'&&<ProjectsTab addRequested={params.get('add')==='project'} onAddHandled={clearProjectAdd}/>}
           {section==='project-types'&&<ProjectTypesTab/>}
           {section==='experiences'&&<ExperiencesTab addRequested={params.get('add')==='experience'} onAddHandled={clearExperienceAdd}/>}
           {section==='contacts'&&<ContactsTab/>}
-          {section==='settings'&&<Settings/>}
+          {section==='settings'&&<Settings onDirtyChange={setSettingsDirty}/>}
         </div>
       </Suspense>}
   </AdminShell>;
