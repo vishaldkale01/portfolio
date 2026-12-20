@@ -5,7 +5,7 @@ import {Drawer} from '../../admin/ui/Drawer';
 import {Tag} from '../../ui/Tag';
 import {IssueStatus} from './IssueStatus';
 
-export function IssueDetailDrawer({issue,onClose}:{issue:LearningIssue|null;onClose:()=>void}){
+export function IssueDetailDrawer({issue,onClose,onEdit}:{issue:LearningIssue|null;onClose:()=>void;onEdit:()=>void}){
   return <Drawer title={issue?.reference??'Issue'} open={!!issue} onClose={onClose}>
     {issue&&<div className="min-w-0 space-y-5">
       <h3 className="break-words text-2xl font-semibold">{issue.task.title}</h3>
@@ -18,7 +18,10 @@ export function IssueDetailDrawer({issue,onClose}:{issue:LearningIssue|null;onCl
       </dl>
       <section><h4 className="mb-2 font-semibold">Description</h4><p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-ink-muted">{plainLearningText(issue.task.description)||'No description yet.'}</p></section>
       <section><h4 className="mb-2 font-semibold">Existing learning materials</h4><p className="text-sm text-ink-muted">{issue.task.lessonSections?.length??0} lessons · {issue.task.exercises?.length??(issue.task.exercise?1:0)} exercises · {issue.task.resources?.length??0} resources · {issue.task.notes?.length??0} notes</p><p className="mt-2 text-xs text-ink-muted">Full materials and editing remain in the original learning manager during this phase.</p></section>
+      {(issue.task.labels??[]).length>0&&<section><h4 className="mb-2 font-semibold">Labels</h4><div className="flex flex-wrap gap-1">{issue.task.labels?.map(label=><Tag key={label}>{label}</Tag>)}</div></section>}
+      {(issue.task.subtasks??[]).length>0&&<section><h4 className="mb-2 font-semibold">Subtasks</h4><ul className="space-y-1">{issue.task.subtasks?.map(item=><li key={item.id} className="break-words text-sm">{item.done?'✓':'○'} {item.title}</li>)}</ul></section>}
       <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={onEdit} className="button-primary rounded-lg px-4">Edit issue</button>
         <Link className="button-primary inline-flex min-h-11 items-center rounded-lg px-4 text-sm font-semibold" to="/admin/learning?view=legacy">Open learning manager</Link>
         {issue.plan.isPublic!==false&&<Link className="button-secondary inline-flex min-h-11 items-center rounded-lg px-4 text-sm font-semibold" to={'/task/'+encodeURIComponent(issue.task._id)}>Open study page</Link>}
       </div>

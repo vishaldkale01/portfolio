@@ -1,13 +1,15 @@
-import {useMemo,useState} from 'react';
+import {useMemo,useRef,useState} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
-import type {LearningFilters,LearningView} from '../../../types/learningWorkspace';
+import type {LearningFilters,LearningView,LearningIssue,IssueGroup} from '../../../types/learningWorkspace';
 import {useLearningWorkspace} from '../../../hooks/useLearningWorkspace';
-import {filterIssues,groupLabels,issueCounts,issueGroups,learningIssues,learningView} from '../../../utils/learningWorkspace';
+import {filterIssues,groupStatus,groupLabels,issueCounts,issueGroups,learningIssues,learningView} from '../../../utils/learningWorkspace';
 import {Icon} from '../../admin/ui/Icon';
 import {State} from '../../ui/State';
 import {IssueList} from './IssueList';
 import {IssueDetailDrawer} from './IssueDetailDrawer';
 import {LearningProjects} from './LearningProjects';
+import {IssueEditor} from './IssueEditor';
+import {learningApi,type LearningTask} from '../../../utils/learningApi';
 
 const views:{id:LearningView;label:string}[]=[{id:'issues',label:'My issues'},{id:'projects',label:'Projects'},{id:'backlog',label:'Backlog'},{id:'archive',label:'Archive'}];
 const field='min-h-11 min-w-0 rounded-lg border border-line bg-surface px-3 text-sm text-ink';
@@ -19,7 +21,21 @@ export function LearningWorkspace(){
   const [priority,setPriority]=useState<LearningFilters['priority']>('all');
   const [group,setGroup]=useState<LearningFilters['group']>('all');
   const [selected,setSelected]=useState<string|null>(null);
-  const {list,projects,refresh}=useLearningWorkspace();
+  const {list,projects,refresh,acceptTask}=useLearningWorkspace();
+  const [editor,setEditor]=useState<'new'|LearningIssue|null>(null);
+  const [saving,setSaving]=useState(false);
+  const [message,setMessage]=useState('');
+  const [writeError,setWriteError]=useState('');
+  const lock=useRef(false);
+  const saved=(task:LearningTask)=>{acceptTask(task);setEditor(null);setSelected(null);setWriteError('');setMessage('Issue saved. Publication status is shown above.');};
+  const quickStatus=async(issue:LearningIssue,next:IssueGroup)=>{
+    if(lock.current||next===issue.group)return;
+    lock.current=true;setSaving(true);setMessage('');setWriteError('');
+    try{const result=await learningApi.updateTask(issue.task._id,{status:groupStatus(next)});
+      if('error' in result)setWriteError(result.error);else saved(result.data);
+    }catch{setWriteError('Unable to update status. Refresh before retrying.');}
+    finally{lock.current=false;setSaving(false);}
+  };
   const plans=useMemo(()=>list.status==='success'?list.data:[],[list]);
   const issues=useMemo(()=>learningIssues(plans,projects),[plans,projects]);
   const active=useMemo(()=>issues.filter(issue=>issue.plan.status!=='archived'),[issues]);
@@ -27,6 +43,7 @@ export function LearningWorkspace(){
   const filtered=filterIssues(issues,{view,query,projectId,priority,group});
   const loading=plans.filter(plan=>projects[plan._id]?.status==='loading').length;
   const errors=plans.filter(plan=>projects[plan._id]?.status==='error');
+  const editablePlans=plans.filter(plan=>plan.status!=='archived'&&projects[plan._id]?.status==='success');
   const available=plans.filter(plan=>view==='archive'?plan.status==='archived':plan.status!=='archived');
   const navigate=(next:LearningView,id='')=>{
     const search=new URLSearchParams();
@@ -39,11 +56,13 @@ export function LearningWorkspace(){
   return <div className="min-w-0 space-y-5">
     <header className="flex flex-wrap items-start justify-between gap-3">
       <div><p className="font-mono text-xs font-semibold uppercase tracking-wider text-action-text">Learning</p><h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Learning workspace</h1><p className="mt-1 text-sm text-ink-muted">Track your study tasks across projects.</p></div>
-      <div className="flex flex-wrap gap-2"><button type="button" onClick={()=>void refresh()} className={field}>Refresh</button><Link to="/admin/learning?view=legacy" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-action px-3 text-sm font-semibold text-action-on hover:bg-action-hover"><Icon name="settings" className="h-4 w-4"/>Manage learning</Link></div>
+      <div className="flex flex-wrap gap-2"><button type="button" disabled={!editablePlans.length||saving} onClick={()=>{setMessage('');setWriteError('');setEditor('new');}} className="button-primary min-h-11 rounded-lg px-3 disabled:opacity-50"><Icon name="plus" className="inline h-4 w-4"/> New issue</button><button type="button" disabled={saving||!!editor} onClick={()=>void refresh()} className={field}>Refresh</button><Link to="/admin/learning?view=legacy" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-action px-3 text-sm font-semibold text-action-on hover:bg-action-hover"><Icon name="settings" className="h-4 w-4"/>Manage learning</Link></div>
     </header>
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
       {([{label:'Total issues',value:counts.total},{label:'In progress',value:counts['in-progress']},{label:'Completed',value:counts.done},{label:'Completion',value:counts.percentage+'%'}]).map(item=><div key={item.label} className="rounded-lg border border-line bg-surface p-3"><p className="text-xs text-ink-muted">{item.label}</p><p className="mt-1 font-mono text-xl font-semibold">{list.status==='success'&&loading===0?item.value:list.status==='success'&&issues.length?item.value:'—'}</p></div>)}
     </div>
+    {message&&<p role="status" className="rounded-lg border border-status-success p-3 text-sm text-status-success">{message}</p>}
+    {writeError&&<p role="alert" className="rounded-lg border border-status-danger p-3 text-sm text-status-danger">{writeError}</p>}
     <nav aria-label="Learning views" className="flex flex-wrap gap-1 border-b border-line">{views.map(item=><button type="button" key={item.id} aria-current={view===item.id?'page':undefined} onClick={()=>navigate(item.id)} className={'min-h-11 border-b-2 px-3 text-sm font-semibold '+(view===item.id?'border-action text-action-text':'border-transparent text-ink-muted hover:text-ink')}>{item.label}</button>)}</nav>
     {list.status==='loading'?<State kind="loading" title="Loading learning projects"/>:list.status==='error'?<State kind="error" title="Unable to load learning projects" description={list.error} onRetry={()=>void refresh()}/>:<>
       {loading>0&&<p role="status" className="text-sm text-ink-muted">Loading {loading} project{loading===1?'':'s'}…</p>}
@@ -57,10 +76,11 @@ export function LearningWorkspace(){
           <button type="button" onClick={clear} className={field}>Clear filters</button>
         </div>
         <p role="status" className="font-mono text-xs text-ink-muted">{filtered.length} issue{filtered.length===1?'':'s'}</p>
-        {filtered.length?<IssueList issues={filtered} onSelect={issue=>setSelected(issue.task._id)}/>:loading?<State kind="loading" title="Loading issues"/>:<State kind="empty" title={errors.length?'No matching loaded issues':'No matching issues'} description="Try clearing filters or open the learning manager."/>}
+        {filtered.length?<IssueList issues={filtered} onSelect={issue=>setSelected(issue.task._id)} onStatus={quickStatus} busy={saving}/>:loading?<State kind="loading" title="Loading issues"/>:<State kind="empty" title={errors.length?'No matching loaded issues':'No matching issues'} description="Try clearing filters or open the learning manager."/>}
         {view==='archive'&&available.length>0&&<><h2 className="text-lg font-semibold">Archived projects</h2><LearningProjects plans={available} states={projects} issues={issues} onOpen={id=>navigate('archive',id)}/></>}
       </>}
     </>}
-    <IssueDetailDrawer issue={selectedIssue} onClose={()=>setSelected(null)}/>
+    <IssueDetailDrawer issue={editor?null:selectedIssue} onClose={()=>setSelected(null)} onEdit={()=>{if(selectedIssue)setEditor(selectedIssue);}}/>
+    {editor&&<IssueEditor key={editor==='new'?'new':editor.task._id} issue={editor==='new'?undefined:editor} planId={editablePlans.some(plan=>plan._id===projectId)?projectId:editablePlans[0]?._id??''} group={view==='backlog'?'backlog':'todo'} plans={editor==='new'?editablePlans:plans} projects={projects} onClose={()=>{setEditor(null);setSelected(null);}} onSaved={saved}/>}
   </div>;
 }

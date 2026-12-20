@@ -1,6 +1,6 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import type {ResourceState} from '../types';
-import type {LearningPlan,PlanDetail} from '../utils/learningApi';
+import type {LearningPlan,PlanDetail,LearningTask} from '../utils/learningApi';
 import type {LearningProjectStates} from '../types/learningWorkspace';
 import {api} from '../utils/api';
 import {loadLearningProjects} from '../utils/learningWorkspace';
@@ -23,5 +23,13 @@ export function useLearningWorkspace(){
     await loadLearningProjects(plans,id=>api.getLive<PlanDetail>('/learning/plans/'+encodeURIComponent(id)+'?includeHidden=true'),(id,state)=>setProjects(old=>({...old,[id]:state})),current);
   },[]);
   useEffect(()=>{void refresh();const invalidate=()=>{generation.current++;};return invalidate;},[refresh]);
-  return {list,projects,refresh};
+  const acceptTask=useCallback((task:LearningTask)=>{
+    setProjects(old=>{
+      const current=old[task.planId];
+      if(current?.status!=='success')return old;
+      const exists=current.detail.tasks.some(item=>item._id===task._id);
+      return {...old,[task.planId]:{status:'success',detail:{...current.detail,tasks:exists?current.detail.tasks.map(item=>item._id===task._id?task:item):[...current.detail.tasks,task]}}};
+    });
+  },[]);
+  return {list,projects,refresh,acceptTask};
 }

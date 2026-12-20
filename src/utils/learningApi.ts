@@ -1,4 +1,5 @@
 import { api } from './api';
+import type {LearningSubtask,IssueWrite} from '../types/learningWorkspace';
 
 // Types
 export interface LearningPlan {
@@ -27,6 +28,8 @@ export interface Phase {
 }
 
 export interface LearningTask {
+    labels?: string[];
+    subtasks?: LearningSubtask[];
     _id: string;
     priority?: 'low' | 'medium' | 'high';
     title: string;
@@ -225,11 +228,11 @@ export const learningApi = {
     // ========== Tasks ==========
 
     // Create task (admin only)
-    createTask: (task: Partial<LearningTask>) =>
+    createTask: (task: IssueWrite) =>
         api.post<LearningTask>('/learning/tasks', task),
 
     // Update task (admin only)
-    updateTask: (id: string, task: Partial<LearningTask>) =>
+    updateTask: (id: string, task: IssueWrite) =>
         api.put<LearningTask>(`/learning/tasks/${id}`, task),
 
     // Delete task (admin only)
