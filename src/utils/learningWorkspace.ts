@@ -36,7 +36,7 @@ export function filterIssues(issues:LearningIssue[],filters:LearningFilters){
     if(filters.projectId&&issue.plan._id!==filters.projectId)return false;
     if(filters.group!=='all'&&issue.group!==filters.group)return false;
     if(filters.priority!=='all'&&(issue.task.priority??'unset')!==filters.priority)return false;
-    const text=[issue.task.title,issue.reference,issue.task._id,issue.plan.title,issue.milestone].join(' ').toLocaleLowerCase();
+    const text=[issue.task.title,issue.reference,issue.task._id,issue.plan.title,issue.milestone,...(issue.task.labels??[])].join(' ').toLocaleLowerCase();
     return query.every(word=>text.includes(word));
   });
 }
@@ -63,4 +63,8 @@ export async function loadLearningProjects(plans:LearningPlan[],load:(id:string)
     }
   };
   await Promise.all(Array.from({length:Math.min(plans.length,Math.max(1,parallel))},worker));
+}
+
+export function groupStatus(group:IssueGroup):LearningTask['status'] {
+  return ({backlog:'pending',todo:'not-started','in-progress':'in-progress',done:'completed'} as const)[group];
 }

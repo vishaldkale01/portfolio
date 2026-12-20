@@ -18,3 +18,11 @@ export interface LearningFilters {
   priority:'all'|'high'|'medium'|'low'|'unset';
   group:'all'|IssueGroup;
 }
+
+export interface LearningSubtask { id:string; title:string; done:boolean }
+export interface IssueDraft {
+  title:string; description:string; planId:string; phaseId:string;
+  group:IssueGroup; priority:'low'|'medium'|'high'; dueDate:string;
+  labels:string; subtasks:LearningSubtask[];
+}
+export type IssueWrite=Omit<Partial<LearningTask>,'phaseId'|'dueDate'> & {phaseId?:string|null;dueDate?:string|null};
