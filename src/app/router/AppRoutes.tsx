@@ -7,6 +7,8 @@ import { LoadingSpinner } from '../../components/LoadingSpinner';
 const Home = lazy(() => import('../../pages/Home').then((module) => ({ default: module.Home })));
 const Experience = lazy(() => import('../../pages/Experience').then((module) => ({ default: module.Experience })));
 const Projects = lazy(() => import('../../pages/Projects').then((module) => ({ default: module.Projects })));
+const CaseStudyDetail = lazy(() => import('../../pages/CaseStudyDetail'));
+const ProjectDetail = lazy(() => import('../../pages/ProjectDetail'));
 const Contact = lazy(() => import('../../pages/Contact').then((module) => ({ default: module.Contact })));
 const AdminLogin = lazy(() => import('../../pages/AdminLogin').then((module) => ({ default: module.AdminLogin })));
 const AdminDashboard = lazy(() =>
@@ -35,6 +37,8 @@ export function AppRoutes() {
           <Route path="/" element={<Home />} />
           <Route path="/experience" element={<Experience />} />
           <Route path="/projects" element={<Projects />} />
+          <Route path="/projects/case-studies/:slug" element={<CaseStudyDetail />} />
+          <Route path="/projects/:projectId" element={<ProjectDetail />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route

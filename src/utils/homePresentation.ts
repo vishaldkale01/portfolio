@@ -10,7 +10,7 @@ const legacyHero: HeroCopy = {
 export const engineeringHero: HeroCopy = {
   title: 'Backend systems built for real-time workloads.',
   subtitle: 'Vishal Kale · Backend & trading infrastructure',
-  description: 'I design and build algorithmic trading infrastructure in Python and event-driven Node.js services, from live market data and order execution to resilient APIs and data pipelines.',
+  description: 'I design and build algorithmic trading infrastructure in Python and event-driven Node.js services, from live market data and simulated execution to resilient APIs and data pipelines.',
 };
 
 // Migrate only the original untouched presentation defaults. Admin custom copy wins.
