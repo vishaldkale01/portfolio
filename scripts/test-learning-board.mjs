@@ -42,5 +42,6 @@ test('board offers a keyboard and touch status control and keeps existing API fl
  const workspace=readFileSync(new URL('../src/components/learning/workspace/LearningWorkspace.tsx',import.meta.url),'utf8');
  assert.match(board,/<select disabled=\{busy\}/);
  assert.match(board,/onDrop=/);
- assert.match(workspace,/learningApi.updateTask\(issue.task._id,\{status:groupStatus\(next\)\}\)/);
+ assert.match(workspace,/learningApi.updateTask\(issue.task._id,patch\)/);
+ assert.match(workspace,/patchIssue\(issue,\{status:groupStatus\(next\)\}\)/);
 });
