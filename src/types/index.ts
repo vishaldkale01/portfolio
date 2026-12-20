@@ -95,6 +95,8 @@ export interface ContactMessage {
   status: 'pending' | 'replied';
   reply?: string;
   replyDate?: string;
+  readAt?: string | null;
+  archivedAt?: string | null;
 }
 
 export interface Contact {

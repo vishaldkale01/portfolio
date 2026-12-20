@@ -7,7 +7,7 @@ export interface AdminDestination {
   group: string;
 }
 export interface AdminOverview {
-  counts: {skills:number;projects:number;projectTypes:number;experiences:number;pendingReplies:number};
+  counts: {skills:number;projects:number;projectTypes:number;experiences:number;pendingReplies:number;unreadMessages?:number};
   recentContent: {id:string;collection:'skills'|'projects'|'experiences';title:string;createdAt:string|null;updatedAt:string|null}[];
 }
 export interface AdminCommand {
