@@ -61,5 +61,5 @@ test('legacy learning manager and public routes remain accessible behind appropr
  for(const path of ['/learning','/learning/:id','/task/:taskId'])assert.ok(router.includes('path="'+path+'"'));
  const page=readFileSync(new URL('../src/pages/AdminLearning.tsx',import.meta.url),'utf8');
  assert.match(page,/params.get\('view'\)==='legacy'/);
- assert.match(page,/lazy\(\(\)=>import\('\.\/LegacyAdminLearning'\)\)/);
+ assert.ok(page.includes('LearningManager'));assert.ok(page.includes("params.get('view')==='manage'"));assert.doesNotMatch(router,/!legacy/);
 });

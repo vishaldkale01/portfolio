@@ -30,7 +30,7 @@ test('comment list accepts actual wrapped response and rejects invalid data',()=
 });
 test('drawer exposes preserved legacy and public routes, private notes and authenticated reply',()=>{
  const read=p=>readFileSync(new URL('../src/components/learning/workspace/'+p,import.meta.url),'utf8');
- assert.match(read('IssueDetailDrawer.tsx'),/admin\/learning\?view=legacy/);assert.match(read('IssueDetailDrawer.tsx'),/\/task\//);
+ assert.match(read('IssueDetailDrawer.tsx'),/admin\/learning\?view=manage/);assert.match(read('IssueDetailDrawer.tsx'),/\/task\//);
  assert.match(read('IssueDiscussion.tsx'),/commentApi.addAdminComment/);assert.match(read('LearningWorkspace.tsx'),/learningApi.addTaskNote/);
  assert.doesNotMatch(read('IssueMaterials.tsx'),/dangerouslySetInnerHTML/);
 });

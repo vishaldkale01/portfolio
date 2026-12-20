@@ -7,10 +7,12 @@ import {usePublication} from '../hooks/usePublication';
 import {adminDestinations,adminPath} from '../utils/adminNavigation';
 import {State} from '../components/ui/State';
 
-const LegacyAdminLearning=lazy(()=>import('./LegacyAdminLearning'));
+const LearningManager=lazy(()=>import('../components/learning/management/LearningManager'));
 
 function WorkspaceShell(){
   const navigate=useNavigate();
+  const [params]=useSearchParams();
+  const manage=params.get('view')==='manage'||params.get('view')==='legacy';
   const overview=useAdminOverview();
   const publication=usePublication();
   return <AdminShell active="learning" items={adminDestinations()} pending={overview.state.status==='success'?(overview.state.data.counts.unreadMessages??overview.state.data.counts.pendingReplies):undefined}
@@ -18,12 +20,7 @@ function WorkspaceShell(){
     onAddSkill={()=>navigate('/admin/dashboard?tab=skills&add=skill')}
     onAddProject={()=>navigate('/admin/dashboard?tab=projects&add=project')}
     onAddExperience={()=>navigate('/admin/dashboard?tab=experiences&add=experience')}>
-    <LearningWorkspace/>
+    {manage?<Suspense fallback={<State kind="loading" title="Loading learning manager"/>}><LearningManager/></Suspense>:<LearningWorkspace/>}
   </AdminShell>;
 }
-export default function AdminLearning(){
-  const [params]=useSearchParams();
-  return params.get('view')==='legacy'
-    ?<Suspense fallback={<State kind="loading" title="Loading learning manager"/>}><LegacyAdminLearning/></Suspense>
-    :<WorkspaceShell/>;
-}
+export default function AdminLearning(){return <WorkspaceShell/>;}
