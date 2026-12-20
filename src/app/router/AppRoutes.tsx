@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import { MainLayout } from '../../layouts/MainLayout';
 import { ProtectedRoute } from '../../components/ProtectedRoute';
 import { LoadingSpinner } from '../../components/LoadingSpinner';
@@ -30,8 +30,8 @@ export function AppRoutes() {
     </div>
   );
 
-  return (
-    <MainLayout>
+  const location = useLocation();
+  const routes = (
       <Suspense fallback={fallback}>
         <Routes>
           <Route path="/" element={<Home />} />
@@ -64,6 +64,7 @@ export function AppRoutes() {
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
-    </MainLayout>
   );
+  // The admin console owns its navigation and main landmark. Learning retains its existing layout.
+  return location.pathname.replace(/\/$/, '') === '/admin/dashboard' ? routes : <MainLayout>{routes}</MainLayout>;
 }
