@@ -23,9 +23,10 @@ export function ProjectDrawer({project,types,busy,onClose,onSave}:{project:Proje
   };
   const field=(key:'title'|'slug'|'githubUrl'|'liveUrl'|'imageUrl',label:string,required=false)=><Field label={label} required={required}>{a=><input {...a} value={draft[key]} required={required} onChange={e=>update(key,e.target.value)} maxLength={key==='title'?1000:2000}/>}</Field>;
   const available=[...new Set([...types.map(t=>t.key),...draft.projectTypes])];
-  return <Drawer open title={project?'Edit project':'Add project'} onClose={close}>
-    <form noValidate onSubmit={submit} className="flex min-h-full flex-col gap-4">
-      <div role="group" aria-label="Editor sections" className="grid grid-cols-2 gap-2 sm:grid-cols-4">{tabs.map(t=><button key={t} type="button" aria-pressed={tab===t} onClick={()=>setTab(t)} className={`min-h-11 rounded-lg border px-2 text-xs font-semibold ${tab===t?'border-action bg-action/10 text-action-text':'border-line text-ink-muted'}`}>{t}</button>)}</div>
+  return <Drawer open fixedFooter title={project?'Edit project':'Add project'} onClose={close}>
+    <form noValidate onSubmit={submit} className="flex min-h-0 flex-1 flex-col gap-4">
+      <div role="group" aria-label="Editor sections" className="grid shrink-0 grid-cols-2 gap-2 sm:grid-cols-4">{tabs.map(t=><button key={t} type="button" aria-pressed={tab===t} onClick={()=>setTab(t)} className={`min-h-11 rounded-lg border px-2 text-xs font-semibold ${tab===t?'border-action bg-action/10 text-action-text':'border-line text-ink-muted'}`}>{t}</button>)}</div>
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-1">
       {tab==='Basics'&&<>
         {field('title','Project title',true)}
         <Field label="Description" required>{a=><textarea {...a} rows={5} value={draft.description} onChange={e=>update('description',e.target.value)}/>}</Field>
@@ -40,9 +41,10 @@ export function ProjectDrawer({project,types,busy,onClose,onSave}:{project:Proje
       {tab==='Case study'&&<><p className="text-sm text-ink-muted">Optional editorial sections appear in the public project detail. Include only documented results.</p>{sections.map(([key,label])=><Field key={key} label={label}>{a=><textarea {...a} rows={5} maxLength={20000} value={draft.caseStudy?.[key]??''} onChange={e=>update('caseStudy',{...draft.caseStudy,[key]:e.target.value})}/>}</Field>)}</>}
       {tab==='Links'&&<>{field('githubUrl','Source code URL')}{field('liveUrl','Live demo URL')}</>}
       {tab==='Media'&&<>{field('imageUrl','Project image URL')}<p className="text-sm text-ink-muted">Use a public image URL; files are not uploaded to the Worker.</p></>}
+      </div>
       {error&&<p role="alert" className="rounded-lg border border-status-danger p-3 text-sm text-status-danger">{error}</p>}
       {discard&&<div role="alert" className="rounded-lg border border-status-warning p-3 text-sm"><p>Discard unsaved changes?</p><div className="mt-2 flex gap-2"><Button type="button" variant="danger" onClick={onClose}>Discard</Button><Button type="button" variant="secondary" onClick={()=>setDiscard(false)}>Keep editing</Button></div></div>}
-      <div className="sticky bottom-0 mt-auto flex flex-wrap justify-end gap-2 border-t border-line bg-surface py-3"><Button type="button" variant="secondary" disabled={busy} onClick={close}>Cancel</Button><Button type="submit" isLoading={busy} disabled={!!project&&!dirty}>Save project</Button></div>
+      <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-line bg-surface pt-3"><Button type="button" variant="secondary" disabled={busy} onClick={close}>Cancel</Button><Button type="submit" isLoading={busy} disabled={!!project&&!dirty}>Save project</Button></div>
     </form>
   </Drawer>;
 }
