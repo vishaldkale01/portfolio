@@ -1,4 +1,4 @@
-import {lazy,Suspense,useEffect,useState} from 'react';
+import {lazy,Suspense,useEffect,useState,useCallback} from 'react';
 import {useNavigate,useSearchParams} from 'react-router-dom';
 import {api} from '../utils/api';
 import type {Settings as AppSettings} from '../types';
@@ -35,16 +35,18 @@ export function AdminDashboard() {
   },[]);
   const items=adminDestinations(visibility.showSettings,visibility.showLearning);
   const section=adminSection(params.get('tab'),items);
+  const addSkill=()=>navigate("/admin/dashboard?tab=skills&add=skill");
+  const clearAdd=useCallback(()=>navigate("/admin/dashboard?tab=skills",{replace:true}),[navigate]);
   const select=(target:AdminSection)=>{
     if(items.some(item=>item.id===target))navigate(adminPath(target));
   };
-  return <AdminShell active={section} items={items} pending={overview.state.status==='success'?overview.state.data.counts.pendingReplies:undefined} publication={publication} onSelect={select}>
-    {section==='overview'?<AdminOverviewPanel state={overview.state} refresh={overview.refresh} publication={publication} onSelect={select} canEditSettings={visibility.showSettings}/>:
+  return <AdminShell active={section} items={items} pending={overview.state.status==='success'?overview.state.data.counts.pendingReplies:undefined} publication={publication} onSelect={select} onAddSkill={addSkill}>
+    {section==='overview'?<AdminOverviewPanel state={overview.state} refresh={overview.refresh} publication={publication} onSelect={select} canEditSettings={visibility.showSettings} onAddSkill={addSkill}/>:
       <Suspense fallback={<State kind="loading" title="Loading section"/>}>
         <div key={section} className="min-w-0 space-y-5">
-          <h1 className="text-3xl font-semibold tracking-tight">{items.find(item=>item.id===section)?.label}</h1>
+          {section!=='skills'&&<h1 className="text-3xl font-semibold tracking-tight">{items.find(item=>item.id===section)?.label}</h1>}
           {/* The existing CRUD panels remain functional until their dedicated rebuild PRs. */}
-          {section==='skills'&&<SkillsTab/>}
+          {section==='skills'&&<SkillsTab addRequested={params.get('add')==='skill'} onAddHandled={clearAdd}/>}
           {section==='projects'&&<ProjectsTab/>}
           {section==='project-types'&&<ProjectTypesTab/>}
           {section==='experiences'&&<ExperiencesTab/>}

@@ -10,7 +10,7 @@ function formatTime(value:string|null) {
   if(!value||!Number.isFinite(Date.parse(value)))return 'Not yet published';
   return new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'}).format(new Date(value));
 }
-export function AdminOverviewPanel({state,refresh,publication,onSelect,canEditSettings}:{state:ResourceState<AdminOverview>;refresh:()=>void;publication:Publication;onSelect:(section:AdminSection)=>void;canEditSettings:boolean}){
+export function AdminOverviewPanel({state,refresh,publication,onSelect,canEditSettings,onAddSkill}:{state:ResourceState<AdminOverview>;refresh:()=>void;publication:Publication;onSelect:(section:AdminSection)=>void;canEditSettings:boolean;onAddSkill:()=>void}){
   const {status,saved,published,error,submitting,publish}=publication;
   const overview=state.status==='success'?state.data:null;
   const counts=overview?.counts;
@@ -57,7 +57,7 @@ export function AdminOverviewPanel({state,refresh,publication,onSelect,canEditSe
         </section>
         <section className="rounded-xl border border-line bg-surface">
           <header className="border-b border-line px-4 py-3"><h2 className="font-semibold">Quick actions</h2></header>
-          {([{section:'skills',label:'Add skill'},{section:'projects',label:'Add project'},{section:'experiences',label:'Add experience'},{section:'settings',label:'Edit profile'}] as const).filter(action=>action.section!=='settings'||canEditSettings).map(action=><button type="button" key={action.section} onClick={()=>onSelect(action.section)} className="flex min-h-11 w-full items-center gap-3 border-b border-line px-4 py-2 text-left text-sm last:border-0 hover:bg-surface-raised"><Icon name={action.section==='settings'?'settings':'plus'} className="h-4 w-4 text-action-text"/><span className="flex-1">{action.label}</span><Icon name="chevron" className="h-4 w-4 text-ink-muted"/></button>)}
+          {([{section:'skills',label:'Add skill'},{section:'projects',label:'Add project'},{section:'experiences',label:'Add experience'},{section:'settings',label:'Edit profile'}] as const).filter(action=>action.section!=='settings'||canEditSettings).map(action=><button type="button" key={action.section} onClick={()=>action.section==='skills'?onAddSkill():onSelect(action.section)} className="flex min-h-11 w-full items-center gap-3 border-b border-line px-4 py-2 text-left text-sm last:border-0 hover:bg-surface-raised"><Icon name={action.section==='settings'?'settings':'plus'} className="h-4 w-4 text-action-text"/><span className="flex-1">{action.label}</span><Icon name="chevron" className="h-4 w-4 text-ink-muted"/></button>)}
         </section>
       </div>
     </div>
