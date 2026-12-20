@@ -1,4 +1,4 @@
-import type {LearningPlan,Phase,LearningTask} from './learningApi';
+import type {LearningPlan,Phase,LearningTask,LearningExercise} from './learningApi';
 import type {IssueWrite} from '../types/learningWorkspace';
 export const taskStatuses:LearningTask['status'][]=['pending','not-started','in-progress','learning','practiced','revised','completed'];
 export const planStatuses:LearningPlan['status'][]=['active','paused','completed','archived'];
@@ -17,4 +17,15 @@ export function validateMaterial(field:string,value:unknown):string|null{
 }
 export function materialPatch(task:LearningTask,patch:IssueWrite):IssueWrite{
  return changedFields(task as IssueWrite,{...task,...patch});
+}
+
+// Form mode accepts incomplete exercise drafts but never malformed JSON shapes.
+export function parseExerciseDrafts(value:string):LearningExercise[]|null {
+ try{
+  const items:unknown=JSON.parse(value);
+  if(!Array.isArray(items)||!items.every(item=>item&&typeof item==='object'&&!Array.isArray(item)
+    &&['type','prompt','language','starterCode','expectedOutput','difficulty','solution'].every(key=>item[key]===undefined||typeof item[key]==='string')
+    &&(item.hints===undefined||(Array.isArray(item.hints)&&item.hints.every((hint:unknown)=>typeof hint==='string')))))return null;
+  return items as LearningExercise[];
+ }catch{return null;}
 }
