@@ -9,6 +9,7 @@ const destinations: AdminDestination[] = [
   {id:'contacts',label:'Inbox',icon:'inbox',group:'Communication'},
   {id:'learning',label:'Learning',icon:'learning',group:'Learning'},
   {id:'settings',label:'Settings',icon:'settings',group:'System'},
+  {id:'revisions',label:'Publishing',icon:'clock',group:'System'},
 ];
 export function adminDestinations(showSettings=true,showLearning=true) {
   return destinations.filter(item=>(item.id!=='settings'||showSettings)&&(item.id!=='learning'||showLearning));

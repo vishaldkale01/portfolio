@@ -1,4 +1,4 @@
-export type AdminSection = 'overview'|'skills'|'projects'|'project-types'|'experiences'|'contacts'|'settings'|'learning';
+export type AdminSection = 'overview'|'skills'|'projects'|'project-types'|'experiences'|'contacts'|'settings'|'learning'|'revisions';
 export type AdminIconName = 'overview'|'skills'|'projects'|'tag'|'experience'|'inbox'|'learning'|'settings'|'search'|'plus'|'chevron'|'sun'|'moon'|'external'|'logout'|'collapse'|'menu'|'close'|'publish'|'clock'|'check';
 export interface AdminDestination {
   id: AdminSection;
