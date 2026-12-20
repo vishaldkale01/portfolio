@@ -40,7 +40,7 @@ export function AdminOverviewPanel({state,refresh,publication,onSelect,canEditSe
           {!overview&&<p className="p-5 text-sm text-ink-muted">Content updates appear when the overview loads.</p>}
         </section>
         <section className="rounded-xl border border-line bg-surface">
-          <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3"><h2 className="font-semibold">Inbox</h2>{counts&&<span className="rounded-md bg-surface-raised px-2 py-1 font-mono text-xs text-action-text">{counts.pendingReplies} awaiting reply</span>}</header>
+          <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3"><h2 className="font-semibold">Inbox</h2>{counts&&<span className="rounded-md bg-surface-raised px-2 py-1 font-mono text-xs text-action-text">{counts.unreadMessages??counts.pendingReplies} unread · {counts.pendingReplies} awaiting reply</span>}</header>
           <div className="flex flex-wrap items-center justify-between gap-3 p-4"><p className="text-sm text-ink-muted">Review and reply to contact messages.</p><Button variant="secondary" onClick={()=>onSelect('contacts')}>Open inbox <Icon name="chevron" className="ml-1 h-4 w-4"/></Button></div>
         </section>
       </div>

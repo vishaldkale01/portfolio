@@ -13,10 +13,10 @@ export function Sidebar({items,active,collapsed=false,pending,onSelect,onCollaps
       {groups.map(group=><div key={group}>
         {group&&!collapsed&&<p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-widest text-ink-muted">{group}</p>}
         <div className="space-y-1">
-          {items.filter(item=>item.group===group).map(item=><button key={item.id} type="button" title={collapsed?item.label:undefined} aria-label={item.label} aria-current={active===item.id?'page':undefined} onClick={()=>onSelect(item.id)} className={`flex min-h-11 w-full items-center gap-3 rounded-lg border px-2.5 text-left text-sm font-medium ${active===item.id?'border-action/30 bg-action/10 text-action-text':'border-transparent text-ink-muted hover:bg-surface-raised hover:text-ink'} ${collapsed?'justify-center':''}`}>
+          {items.filter(item=>item.group===group).map(item=><button key={item.id} type="button" title={collapsed?item.label:undefined} aria-label={item.id==='contacts'&&pending?item.label+' ('+pending+' unread)':item.label} aria-current={active===item.id?'page':undefined} onClick={()=>onSelect(item.id)} className={`flex min-h-11 w-full items-center gap-3 rounded-lg border px-2.5 text-left text-sm font-medium ${active===item.id?'border-action/30 bg-action/10 text-action-text':'border-transparent text-ink-muted hover:bg-surface-raised hover:text-ink'} ${collapsed?'justify-center':''}`}>
             <Icon name={item.icon}/>
             {!collapsed&&<span className="flex-1">{item.label}</span>}
-            {item.id==='contacts'&&!!pending&&!collapsed&&<span title="Messages awaiting reply" className="rounded bg-surface-raised px-1.5 py-0.5 font-mono text-xs text-action-text">{pending}</span>}
+            {item.id==='contacts'&&!!pending&&!collapsed&&<span title="Unread messages" className="rounded bg-surface-raised px-1.5 py-0.5 font-mono text-xs text-action-text">{pending}</span>}
           </button>)}
         </div>
       </div>)}

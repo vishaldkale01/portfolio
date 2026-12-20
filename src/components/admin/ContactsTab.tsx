@@ -1,190 +1,52 @@
-import { useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { Button } from '../Button';
-import { LoadingSpinner } from '../LoadingSpinner';
-import { useTheme } from '../../context/ThemeContext';
-import { useContacts } from '../../hooks/useContacts';
+import {useEffect,useMemo,useRef,useState} from 'react';
+import type {InboxFilter,InboxSort,InboxStatePatch,InboxUndo} from '../../types/adminInbox';
+import {filterInbox,flattenContacts,isUnread} from '../../utils/adminInbox';
+import {useContacts} from '../../hooks/useContacts';
+import {Button} from '../Button';
+import {State} from '../ui/State';
+import {Toast} from '../ui/Toast';
+import {ConfirmDialog} from './ui/ConfirmDialog';
+import {InboxList} from './inbox/InboxList';
+import {InboxDetail} from './inbox/InboxDetail';
 
-export function ContactsTab() {
-  const { theme } = useTheme();
-  const {
-    contacts,
-    loading,
-    submitLoading,
-    fetchContacts,
-    replyToContact,
-    deleteContact
-  } = useContacts();
-
-  useEffect(() => {
-    fetchContacts();
-  }, [fetchContacts]);
-
-  const handleReplyToContact = async (id: string, reply: string) => {
-    await replyToContact(id, reply);
-  };
-
-  const handleDeleteContact = async (id: string) => {
-    if (!window.confirm('Are you sure you want to delete this contact message?')) return;
-    await deleteContact(id);
-  };
-
-  return (
-    <div className="space-y-6">
-      {loading ? (
-        <div className="flex items-center justify-center min-h-[400px]">
-          <div className="flex flex-col items-center space-y-4">
-            <LoadingSpinner size="lg" />
-            <p className="text-blue-400">Loading contacts...</p>
-          </div>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-6">
-          {contacts.map((contact) => (
-            <motion.div
-              key={contact.email}
-              layout
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              className={`relative group ${theme === 'dark' ? 'bg-gray-900/50' : 'bg-white/50'} p-6 rounded-lg border border-blue-500/30 hover:border-blue-400 transition-all duration-300 hover:shadow-lg hover:shadow-blue-500/10`}
-            >
-              <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-cyan-500/5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-              <div className="relative">
-                <div className="flex justify-between items-start mb-4">
-                  <div>
-                    <h3 className={`font-bold ${theme === 'dark' ? 'text-blue-400' : 'text-blue-600'} text-lg`}>
-                      {contact.name}
-                    </h3>
-                    <a 
-                      href={`mailto:${contact.email}`} 
-                      className="text-gray-400 hover:text-blue-400 transition-colors"
-                    >
-                      {contact.email}
-                    </a>
-                    <div className="mt-2">
-                      <span className={`inline-block px-2 py-1 text-xs rounded-full ${
-                        contact.hasUnreplied
-                          ? 'bg-yellow-500/10 text-yellow-400 border-yellow-500/30'
-                          : 'bg-green-500/10 text-green-400 border-green-500/30'
-                      } border`}>
-                        {contact.totalMessages} message{contact.totalMessages !== 1 ? 's' : ''} • {contact.hasUnreplied ? 'Has unreplied' : 'All replied'}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {contact.messages.map((msg) => (
-                  <div key={msg._id} className="mt-4 p-4 rounded-lg border border-blue-500/10 bg-blue-500/5">
-                    <div className="flex justify-between items-start mb-2">
-                      <p className="text-sm text-gray-500">
-                        {new Date(msg.createdAt).toLocaleDateString('en-US', {
-                          year: 'numeric',
-                          month: 'long',
-                          day: 'numeric',
-                          hour: '2-digit',
-                          minute: '2-digit'
-                        })}
-                      </p>
-                      <span className={`px-2 py-1 text-xs rounded-full ${
-                        msg.status === 'pending'
-                          ? 'bg-yellow-500/10 text-yellow-400 border-yellow-500/30'
-                          : 'bg-green-500/10 text-green-400 border-green-500/30'
-                      } border`}>
-                        {msg.status.charAt(0).toUpperCase() + msg.status.slice(1)}
-                      </span>
-                    </div>
-                    <p className={`${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} whitespace-pre-wrap`}>
-                      {msg.message}
-                    </p>
-
-                    {msg.reply && msg.replyDate && (
-                      <div className="mt-4 p-4 rounded-lg border border-blue-500/20 bg-blue-500/5">
-                        <h4 className={`text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} mb-2`}>
-                          Your Reply:
-                        </h4>
-                        <p className={`${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'} whitespace-pre-wrap`}>
-                          {msg.reply}
-                        </p>
-                        <p className="text-sm text-gray-500 mt-2">
-                          Replied on: {new Date(msg.replyDate).toLocaleDateString('en-US', {
-                            year: 'numeric',
-                            month: 'long',
-                            day: 'numeric',
-                            hour: '2-digit',
-                            minute: '2-digit'
-                          })}
-                        </p>
-                      </div>
-                    )}
-
-                    <div className="mt-4 flex gap-3">
-                      {msg.status === 'pending' && (
-                        <Button
-                          variant="secondary"
-                          onClick={() => {
-                            const el = document.getElementById(`reply-${msg._id}`) as HTMLTextAreaElement;
-                            if (el) el.focus();
-                          }}
-                        >
-                          Reply
-                        </Button>
-                      )}
-                      <Button
-                        variant="danger"
-                        onClick={() => handleDeleteContact(msg._id)}
-                        isLoading={submitLoading}
-                        loadingText="Deleting..."
-                      >
-                        Delete
-                      </Button>
-                    </div>
-
-                    {msg.status === 'pending' && (
-                      <form 
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          const form = e.target as HTMLFormElement;
-                          const replyText = (form.elements.namedItem('reply') as HTMLTextAreaElement).value;
-                          if (replyText.trim()) {
-                            handleReplyToContact(msg._id, replyText.trim());
-                            form.reset();
-                          }
-                        }} 
-                        className="mt-4 space-y-4"
-                      >
-                        <div>
-                          <label 
-                            htmlFor={`reply-${msg._id}`} 
-                            className={`block text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} mb-1`}
-                          >
-                            Write a Reply
-                          </label>
-                          <textarea
-                            id={`reply-${msg._id}`}
-                            name="reply"
-                            className={`w-full p-3 ${theme === 'dark' ? 'bg-black/50 text-gray-300' : 'bg-white text-gray-900'} border border-blue-500/30 rounded-lg focus:border-blue-400 focus:ring-1 focus:ring-blue-400`}
-                            rows={4}
-                            required
-                            placeholder="Type your reply here..."
-                          />
-                        </div>
-                        <Button 
-                          type="submit" 
-                          isLoading={submitLoading} 
-                          loadingText="Sending..."
-                        >
-                          Send Reply
-                        </Button>
-                      </form>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </motion.div>
-          ))}
-        </div>
-      )}
+export function ContactsTab(){
+ const data=useContacts(),busy=data.submitLoading;
+ const [query,setQuery]=useState(''),[filter,setFilter]=useState<InboxFilter>('inbox'),[sort,setSort]=useState<InboxSort>('newest');
+ const [selected,setSelected]=useState<string|null>(null),[drafts,setDrafts]=useState<Record<string,string>>({}),[confirm,setConfirm]=useState<string|null>(null);
+ const [notice,setNotice]=useState<{text:string;error?:boolean}|null>(null),[undo,setUndo]=useState<InboxUndo|null>(null);
+ const listHeading=useRef<HTMLHeadingElement>(null);
+ const messages=useMemo(()=>flattenContacts(data.contacts),[data.contacts]);
+ const visible=filterInbox(messages,query,filter,sort),current=messages.find(m=>m._id===selected);
+ const unread=messages.filter(m=>!m.archivedAt&&isUnread(m)).length;
+ const hasDraft=Object.values(drafts).some(v=>v.trim());
+ useEffect(()=>{if(!hasDraft)return;const guard=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue='';};window.addEventListener('beforeunload',guard);return()=>window.removeEventListener('beforeunload',guard);},[hasDraft]);
+ useEffect(()=>{if(!undo)return;const timer=window.setTimeout(()=>setUndo(null),Math.max(0,Date.parse(undo.expiresAt)-Date.now()));return()=>window.clearTimeout(timer);},[undo]);
+ const setDraft=(id:string,value:string)=>setDrafts(prev=>({...prev,[id]:value}));
+ const back=()=>{setSelected(null);requestAnimationFrame(()=>listHeading.current?.focus());};
+ const update=async(patch:InboxStatePatch)=>{if(!current)return;const r=await data.updateContact(current._id,patch);setNotice('error' in r?{text:r.error,error:true}:{text:'Message status saved.'});if('data' in r&&'archived' in patch)back();};
+ const reply=async()=>{if(!current)return;const id=current._id,value=drafts[id]?.trim();if(!value)return;const r=await data.replyToContact(id,value);if('error' in r)setNotice({text:r.error,error:true});else{setDraft(id,'');setNotice({text:'Reply sent and saved.'});}};
+ const remove=async()=>{if(!confirm)return;const r=await data.deleteContact(confirm);if('error' in r)setNotice({text:r.error,error:true});else{setUndo(r.data);setDraft(confirm,'');setNotice({text:'Message deleted. Undo is available for 10 minutes.'});back();}setConfirm(null);};
+ const restore=async()=>{if(!undo)return;const r=await data.restoreContact(undo.token);if('error' in r)setNotice({text:r.error,error:true});else{setUndo(null);setNotice({text:'Message restored.'});}};
+ const inputClass='min-h-11 min-w-0 rounded-lg border border-line-strong bg-surface px-3 text-sm';
+ return <section className="space-y-5">
+  <header className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-3xl font-semibold tracking-tight">Inbox <span className="align-middle font-mono text-sm text-ink-muted">{unread} unread</span></h1><p className="text-sm text-ink-muted">Manage portfolio messages and replies.</p></div><Button variant="secondary" disabled={busy||data.loading} onClick={()=>void data.fetchContacts()}>Refresh</Button></header>
+  {notice&&<Toast message={notice.text} tone={notice.error?'danger':'success'} onDismiss={()=>setNotice(null)}/>}
+  {undo&&<div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface p-3"><p className="text-sm">Recently deleted message</p><Button variant="secondary" disabled={busy} onClick={()=>void restore()}>Undo delete</Button></div>}
+  {data.loading&&!messages.length?<State kind="loading" title="Loading messages"/>:data.error?<State kind="error" title="Inbox unavailable" description={data.error} onRetry={()=>void data.fetchContacts()}/>:<div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(290px,0.8fr)_minmax(0,1.2fr)]">
+   <section className={`min-w-0 overflow-hidden rounded-xl border border-line bg-surface ${current?'hidden xl:block':''}`} aria-label="Message list">
+    <div className="space-y-3 border-b border-line p-4"><h2 ref={listHeading} tabIndex={-1} className="font-semibold">Messages <span className="font-mono text-xs text-ink-muted">{visible.length}</span></h2>
+     <input className={`w-full ${inputClass}`} aria-label="Search messages" placeholder="Search sender or message..." value={query} onChange={e=>{setQuery(e.target.value);setSelected(null);}}/>
+     <div className="grid grid-cols-2 gap-2">
+      <select className={inputClass} aria-label="Filter messages" value={filter} onChange={e=>{setFilter(e.target.value as InboxFilter);setSelected(null);}}><option value="inbox">Inbox</option><option value="unread">Unread</option><option value="pending">Awaiting reply</option><option value="replied">Replied</option><option value="archived">Archived</option></select>
+      <select className={inputClass} aria-label="Sort messages" value={sort} onChange={e=>setSort(e.target.value as InboxSort)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select>
+     </div>
     </div>
-  );
+    {visible.length?<InboxList items={visible} selected={selected} busy={busy} onSelect={setSelected}/>:<div className="p-4"><State kind="empty" title={messages.length?'No matching messages':'No messages yet'} description="New portfolio enquiries will appear here."/></div>}
+   </section>
+   <section className={`min-w-0 rounded-xl border border-line bg-surface ${current?'':'hidden xl:block'}`}>
+    {current?<InboxDetail key={current._id} message={current} busy={busy} draft={drafts[current._id]??''} onDraft={v=>setDraft(current._id,v)} onBack={back} onUpdate={p=>void update(p)} onReply={()=>void reply()} onDelete={()=>setConfirm(current._id)}/>:<div className="p-5"><State kind="empty" title="Select a message" description="Read an enquiry or send a reply."/></div>}
+   </section>
+  </div>}
+  <ConfirmDialog open={!!confirm} title="Delete this message?" description="Remove the message and its reply from the inbox. Undo is available for 10 minutes." confirmLabel="Delete message" busy={busy} onCancel={()=>setConfirm(null)} onConfirm={()=>void remove()}/>
+ </section>;
 }
