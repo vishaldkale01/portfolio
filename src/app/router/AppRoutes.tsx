@@ -15,6 +15,7 @@ const AdminDashboard = lazy(() =>
 const Learning = lazy(() => import('../../pages/Learning'));
 const PlanDetail = lazy(() => import('../../pages/PlanDetail'));
 const TaskDetail = lazy(() => import('../../pages/TaskDetail'));
+const NotFound = lazy(() => import('../../pages/NotFound'));
 const AdminLearning = lazy(() => import('../../pages/AdminLearning'));
 
 export function AppRoutes() {
@@ -52,6 +53,7 @@ export function AppRoutes() {
               </ProtectedRoute>
             }
           />
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
     </MainLayout>

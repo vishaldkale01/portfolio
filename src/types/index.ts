@@ -135,3 +135,9 @@ export interface FormState {
   isLoading: boolean;
   error: string | null;
 }
+
+// Independently loaded page resources.
+export type ResourceState<T> =
+  | { status: 'loading' }
+  | { status: 'success'; data: T }
+  | { status: 'error'; error: string };

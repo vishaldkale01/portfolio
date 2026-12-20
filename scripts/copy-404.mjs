@@ -1,3 +1,5 @@
+import process from 'node:process';
+import console from 'node:console';
 import { copyFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
