@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { api } from '../utils/api';
-import type { Contact as ContactPayload, ApiResponse, ApiSuccessResponse, Settings } from '../types';
+import type { Contact as ContactPayload, ApiSuccessResponse, Settings } from '../types';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 
 export function Contact() {
@@ -30,7 +30,7 @@ export function Contact() {
 
   const fetchSettings = async () => {
     try {
-      const response = await api.get<ApiResponse<Settings>>('/settings');
+      const response = await api.getLive<Settings>('/settings');
       if ('data' in response && response.data) {
         const settingsData = response.data as unknown as Settings;
         setSettings({
@@ -58,7 +58,7 @@ export function Contact() {
       if ('data' in response && response.data) {
         setSuccess(true);
         setFormData({ name: '', email: '', message: '' });
-      }
+      } else if ('error' in response) { setError(response.error); }
     } catch (err) {
       setError('Failed to send message. Please try again.');
       console.error('Error sending message:', err);

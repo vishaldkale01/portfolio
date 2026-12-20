@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Experience as ExperienceType } from '../types';
+import { SNAPSHOT_UPDATED } from '../utils/publicSnapshot';
 import { api } from '../utils/api';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 
@@ -11,7 +12,6 @@ export function Experience() {
 
   useEffect(() => {
     const fetchExperiences = async () => {
-      setIsLoading(true);
       setError(null);
       try {
         const response = await api.get<ExperienceType[]>('/experiences');
@@ -27,6 +27,8 @@ export function Experience() {
     };
 
     fetchExperiences();
+    window.addEventListener(SNAPSHOT_UPDATED, fetchExperiences);
+    return () => window.removeEventListener(SNAPSHOT_UPDATED, fetchExperiences);
   }, []);
 
   const containerVariants = {

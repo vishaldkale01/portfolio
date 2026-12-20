@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Project, ApiSuccessResponse, ApiErrorResponse } from '../types';
+import { SNAPSHOT_UPDATED } from '../utils/publicSnapshot';
 import { api } from '../utils/api';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 
@@ -15,6 +16,8 @@ export function Projects() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     fetchProjects();
+    window.addEventListener(SNAPSHOT_UPDATED, fetchProjects);
+    return () => window.removeEventListener(SNAPSHOT_UPDATED, fetchProjects);
   }, []);
 
   const fetchProjects = async () => {
@@ -23,6 +26,7 @@ export function Projects() {
       if ('error' in response) {
         throw new Error((response as ApiErrorResponse).error);
       }
+      setError('');
       setProjects((response as ApiSuccessResponse<Project[]>).data || []);
     } catch (err) {
       setError('Failed to load projects');

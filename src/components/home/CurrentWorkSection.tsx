@@ -1,16 +1,19 @@
+import type { ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { Project, Experience } from '../../types';
 
 interface CurrentWorkSectionProps {
   projects: Project[];
   experiences: Experience[];
+  projectFeedback?: ReactNode;
+  experienceFeedback?: ReactNode;
 }
 
-export function CurrentWorkSection({ projects, experiences }: CurrentWorkSectionProps) {
+export function CurrentWorkSection({ projects, experiences, projectFeedback, experienceFeedback }: CurrentWorkSectionProps) {
   const currentExperiences = experiences.filter(exp => exp.isCurrentRole);
   const currentProjects = projects.filter(p => p.isCurrentProject);
 
-  if (currentExperiences.length === 0 && currentProjects.length === 0) {
+  if (currentExperiences.length === 0 && currentProjects.length === 0 && !projectFeedback && !experienceFeedback) {
     return null;
   }
 
@@ -26,7 +29,7 @@ export function CurrentWorkSection({ projects, experiences }: CurrentWorkSection
       </motion.h2>
 
       <div className="grid md:grid-cols-2 gap-8 md:gap-12 items-start">
-        {currentExperiences.length > 0 && (
+        {experienceFeedback || (currentExperiences.length > 0 && (
           <motion.div
             initial={{ opacity: 0, x: -20 }}
             whileInView={{ opacity: 1, x: 0 }}
@@ -66,9 +69,9 @@ export function CurrentWorkSection({ projects, experiences }: CurrentWorkSection
               </article>
             ))}
           </motion.div>
-        )}
+        ))}
 
-        {currentProjects.length > 0 && (
+        {projectFeedback || (currentProjects.length > 0 && (
           <motion.div
             initial={{ opacity: 0, x: 20 }}
             whileInView={{ opacity: 1, x: 0 }}
@@ -110,7 +113,7 @@ export function CurrentWorkSection({ projects, experiences }: CurrentWorkSection
               ))}
             </div>
           </motion.div>
-        )}
+        ))}
       </div>
     </section>
   );

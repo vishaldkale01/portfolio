@@ -1,152 +1,77 @@
-import { useState, useEffect } from 'react';
-import { api } from '../utils/api';
-import { Skill, Project, Experience, ApiResponse, ApiErrorResponse, Settings } from '../types';
-import { LoadingSpinner } from '../components/LoadingSpinner';
+import { useEffect, useMemo } from 'react';
+import type { Skill, Project, Experience, Settings } from '../types';
+import { useHomeResource } from '../hooks/useHomeResource';
 import { HeroSection, TechStackSection, CurrentWorkSection, SocialLinks } from '../components/home';
+import { SectionFeedback } from '../components/home/SectionFeedback';
+
+const defaultHero = {
+  title: 'Welcome to My Portfolio',
+  subtitle: 'Full Stack Developer',
+  description: 'I build modern web applications with cutting-edge technologies'
+};
 
 export function Home() {
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [experiences, setExperiences] = useState<Experience[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [skillsByCategory, setSkillsByCategory] = useState<{ [key: string]: Skill[] }>({});
-  const [settings, setSettings] = useState({
-    homePage: {
-      title: 'Welcome to My Portfolio',
-      subtitle: 'Full Stack Developer',
-      description: 'I build modern web applications with cutting-edge technologies'
-    },
-    socialLinks: {
-      github: '',
-      linkedin: '',
-      twitter: ''
-    }
-  });
+  const skills = useHomeResource<Skill[]>('/skills');
+  const projects = useHomeResource<Project[]>('/projects');
+  const experiences = useHomeResource<Experience[]>('/experiences');
+  const { state: settingsState, retry: retrySettings, replace: replaceSettings } = useHomeResource<Settings>('/settings');
 
   useEffect(() => {
-    const handleSettingsUpdate = (event: CustomEvent<Settings>) => {
-      setSettings({
-        homePage: event.detail.homePage,
-        socialLinks: event.detail.socialLinks
-      });
+    const handleSettingsUpdate = (event: Event) => {
+      replaceSettings((event as CustomEvent<Settings>).detail);
     };
+    window.addEventListener('settings:updated', handleSettingsUpdate);
+    return () => window.removeEventListener('settings:updated', handleSettingsUpdate);
+  }, [replaceSettings]);
 
-    window.addEventListener('settings:updated', handleSettingsUpdate as EventListener);
-    return () => {
-      window.removeEventListener('settings:updated', handleSettingsUpdate as EventListener);
-    };
-  }, []);
+  const settings = settingsState.status === 'success' ? settingsState.data : undefined;
+  const skillsByCategory = useMemo(() => {
+    if (skills.state.status !== 'success') return {};
+    return skills.state.data.reduce<Record<string, Skill[]>>((groups, skill) => {
+      const category = skill.category || 'Other';
+      (groups[category] ||= []).push(skill);
+      return groups;
+    }, {});
+  }, [skills.state]);
 
-  useEffect(() => {
-    const fetchData = async () => {
-      setIsLoading(true);
-      setError(null);
-      try {
-        const [skillsRes, projectsRes, experiencesRes, settingsRes] = await Promise.all([
-          api.get<ApiResponse<Skill[]>>('/skills'),
-          api.get<ApiResponse<Project[]>>('/projects'),
-          api.get<ApiResponse<Experience[]>>('/experiences'),
-          api.get<ApiResponse<Settings>>('/settings')
-        ]);
+  // A content request can resolve before the visibility settings do. Do not
+  // expose a section until the server's existing visibility preference is known.
+  const showSkills = settings?.visibility?.showSkills === true;
+  const showProjects = settings?.visibility?.showProjects === true;
+  const showExperiences = settings?.visibility?.showExperiences === true;
+  const projectData = showProjects && projects.state.status === 'success' ? projects.state.data : [];
+  const experienceData = showExperiences && experiences.state.status === 'success' ? experiences.state.data : [];
 
-        const isErrorResponse = (res: ApiResponse<any>): res is ApiErrorResponse => {
-          return 'error' in res && 'status' in res;
-        };
+  const projectFeedback = showProjects && projects.state.status !== 'success'
+    ? <SectionFeedback label="Projects" status={projects.state.status} retry={projects.retry} />
+    : showProjects && !projectData.some((project) => project.isCurrentProject)
+      ? <SectionFeedback label="Projects" status="empty">No current projects to display.</SectionFeedback>
+      : undefined;
+  const experienceFeedback = showExperiences && experiences.state.status !== 'success'
+    ? <SectionFeedback label="Experience" status={experiences.state.status} retry={experiences.retry} />
+    : showExperiences && !experienceData.some((experience) => experience.isCurrentRole)
+      ? <SectionFeedback label="Experience" status="empty">No current experience to display.</SectionFeedback>
+      : undefined;
 
-        if (isErrorResponse(skillsRes)) throw new Error(skillsRes.error);
-        if (isErrorResponse(projectsRes)) throw new Error(projectsRes.error);
-        if (isErrorResponse(experiencesRes)) throw new Error(experiencesRes.error);
-        if (isErrorResponse(settingsRes)) throw new Error(settingsRes.error);
-
-        // Type assertion to get proper typing
-        const skillsData = ('data' in skillsRes ? skillsRes.data : []) as Skill[];
-        const projectsData = ('data' in projectsRes ? projectsRes.data : []) as Project[];
-        const experiencesData = ('data' in experiencesRes ? experiencesRes.data : []) as Experience[];
-        const settingsData = ('data' in settingsRes ? settingsRes.data : null) as Settings | null;
-
-        if (settingsData) {
-          setSettings({
-            homePage: settingsData.homePage,
-            socialLinks: settingsData.socialLinks
-          });
-
-          if (settingsData.visibility) {
-            if (!settingsData.visibility.showSkills) {
-              setSkillsByCategory({});
-            } else {
-              // Group skills by category
-              const grouped = skillsData.reduce<{ [key: string]: Skill[] }>(
-                (acc: { [key: string]: Skill[] }, skill: Skill) => {
-                  const category = skill.category || 'Other';
-                  if (!acc[category]) {
-                    acc[category] = [];
-                  }
-                  acc[category].push(skill);
-                  return acc;
-                },
-                {}
-              );
-              setSkillsByCategory(grouped);
-            }
-
-            if (!settingsData.visibility.showProjects) {
-              setProjects([]);
-            } else {
-              setProjects(projectsData);
-            }
-
-            if (!settingsData.visibility.showExperiences) {
-              setExperiences([]);
-            } else {
-              setExperiences(experiencesData);
-            }
-          }
-        }
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to fetch data');
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchData();
-  }, []);
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen neural-bg flex items-center justify-center">
-        <div className="flex flex-col items-center space-y-4">
-          <LoadingSpinner size="lg" />
-          <p className="text-primary">Loading...</p>
-        </div>
-      </div>
-    );
-  }
+  const hero = settings?.homePage || defaultHero;
 
   return (
     <div className="min-h-screen neural-bg">
-      <HeroSection
-        title={settings.homePage.title}
-        subtitle={settings.homePage.subtitle}
-        description={settings.homePage.description}
-      />
-
-      <TechStackSection skillsByCategory={skillsByCategory} />
-
-      <CurrentWorkSection projects={projects} experiences={experiences} />
-
-      <SocialLinks
-        github={settings.socialLinks.github}
-        linkedin={settings.socialLinks.linkedin}
-        twitter={settings.socialLinks.twitter}
-      />
-
-      {/* Error Message */}
-      {error && (
-        <div className="fixed bottom-4 right-4 bg-red-500/10 border border-red-500/30 text-red-500 px-4 py-2 rounded-lg">
-          {error}
+      <HeroSection title={hero.title} subtitle={hero.subtitle} description={hero.description} />
+      {settingsState.status !== 'success' && (
+        <div className="section-shell py-4">
+          <SectionFeedback label="Portfolio settings" status={settingsState.status} retry={retrySettings} />
         </div>
       )}
+      {showSkills && (skills.state.status === 'success' && Object.keys(skillsByCategory).length > 0 ? (
+        <TechStackSection skillsByCategory={skillsByCategory} />
+      ) : (
+        <div className="section-shell py-4">
+          <SectionFeedback label="Skills" status={skills.state.status === 'success' ? 'empty' : skills.state.status} retry={skills.retry} />
+        </div>
+      ))}
+      <CurrentWorkSection projects={projectData} experiences={experienceData} projectFeedback={projectFeedback} experienceFeedback={experienceFeedback} />
+      {settings?.socialLinks && <SocialLinks {...settings.socialLinks} />}
     </div>
   );
 }

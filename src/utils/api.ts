@@ -1,5 +1,6 @@
 import { ApiResponse } from '../types';
 import { getApiUrl } from './config';
+import { getPublicSnapshot, selectSnapshot, snapshotEnabled, snapshotEndpoint } from './publicSnapshot';
 
 class ApiError extends Error {
   constructor(
@@ -59,72 +60,80 @@ class ApiService {
     return { data };
   }
 
-  async get<T>(endpoint: string): Promise<ApiResponse<T>> {
+  // Bound the full request (including reading the body). Only GETs retry.
+  private async attempt<T>(
+    endpoint: string,
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+    body?: unknown,
+  ): Promise<ApiResponse<T>> {
+    const controller = new AbortController();
+    const timeoutMs = method === 'GET' ? 15_000 : endpoint.endsWith('/run') ? 60_000 : 30_000;
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const response = await fetch(getApiUrl(endpoint), {
-        headers: this.getHeaders()
-      });
-      return await this.handleResponse<T>(response);
-    } catch (error) {
-      if (error instanceof ApiError) {
-        return { error: error.message, status: error.statusCode || 500 };
-      }
-      return { error: error instanceof Error ? error.message : 'Unknown error', status: 500 };
-    }
-  }
-
-  async post<T>(endpoint: string, body: any): Promise<ApiResponse<T>> {
-    try {
-      const response = await fetch(getApiUrl(endpoint), {
-        method: 'POST',
+        method,
         headers: this.getHeaders(),
-        body: JSON.stringify(body)
+        signal: controller.signal,
+        ...(body === undefined ? {} : { body: JSON.stringify(body) })
       });
-      return await this.handleResponse<T>(response);
-    } catch (error) {
-      if (error instanceof ApiError) {
-        return { error: error.message, status: error.statusCode || 500 };
-      }
-      return { error: error instanceof Error ? error.message : 'Unknown error', status: 500 };
-    }
-  }
-
-  async put<T>(endpoint: string, body: any): Promise<ApiResponse<T>> {
-    try {
-      const response = await fetch(getApiUrl(endpoint), {
-        method: 'PUT',
-        headers: this.getHeaders(),
-        body: JSON.stringify(body)
-      });
-      return await this.handleResponse<T>(response);
-    } catch (error) {
-      if (error instanceof ApiError) {
-        return { error: error.message, status: error.statusCode || 500 };
-      }
-      return { error: error instanceof Error ? error.message : 'Unknown error', status: 500 };
-    }
-  }
-
-  async delete<T>(endpoint: string): Promise<ApiResponse<T>> {
-    try {
-      const response = await fetch(getApiUrl(endpoint), {
-        method: 'DELETE',
-        headers: this.getHeaders()
-      });
-
-      if (response.status === 401) {
+      if (method === 'DELETE' && response.status === 401) {
         localStorage.removeItem('adminToken');
         window.dispatchEvent(new CustomEvent('auth:expired'));
         return { error: 'Authentication expired', status: 401 };
       }
-
-      return await this.handleResponse<T>(response);
+      const result = await this.handleResponse<T>(response);
+      const revision = Number(response.headers.get('X-Saved-Revision'));
+      if (method !== 'GET' && Number.isSafeInteger(revision) && revision > 0 && 'data' in result) {
+        window.dispatchEvent(new CustomEvent('portfolio:saved', { detail: revision }));
+      }
+      return result;
     } catch (error) {
+      if (controller.signal.aborted) {
+        return { error: method === 'GET' ? 'Request timed out. Please try again.' : 'Request timed out. Check whether the operation succeeded before retrying.', status: 408 };
+      }
       if (error instanceof ApiError) {
         return { error: error.message, status: error.statusCode || 500 };
       }
-      return { error: error instanceof Error ? error.message : 'Unknown error', status: 500 };
+      return {
+        error: error instanceof Error ? error.message : 'Unknown error',
+        status: error instanceof TypeError ? 503 : 500
+      };
+    } finally {
+      clearTimeout(timeout);
     }
+  }
+
+  async get<T>(endpoint: string): Promise<ApiResponse<T>> {
+    if (snapshotEnabled && !localStorage.getItem('adminToken') && snapshotEndpoint(endpoint)) {
+      const snapshot = await getPublicSnapshot();
+      if (snapshot) {
+        const data = selectSnapshot(snapshot, endpoint);
+        if (data === null && endpoint.startsWith('/learning/plans/')) return { error: 'Learning plan not found', status: 404 };
+        if (data !== undefined) return { data: data as T };
+      }
+    }
+    return this.getLive<T>(endpoint);
+  }
+
+  async getLive<T>(endpoint: string): Promise<ApiResponse<T>> {
+    const result = await this.attempt<T>(endpoint, 'GET');
+    if ('error' in result && [408, 500, 502, 503, 504].includes(result.status)) {
+      await new Promise<void>((resolve) => setTimeout(resolve, 500));
+      return this.attempt<T>(endpoint, 'GET');
+    }
+    return result;
+  }
+
+  post<T>(endpoint: string, body: unknown): Promise<ApiResponse<T>> {
+    return this.attempt<T>(endpoint, 'POST', body);
+  }
+
+  put<T>(endpoint: string, body: unknown): Promise<ApiResponse<T>> {
+    return this.attempt<T>(endpoint, 'PUT', body);
+  }
+
+  delete<T>(endpoint: string): Promise<ApiResponse<T>> {
+    return this.attempt<T>(endpoint, 'DELETE');
   }
 
   // Helper method to check if an error response indicates an authentication error
