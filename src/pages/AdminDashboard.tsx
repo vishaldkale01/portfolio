@@ -1,110 +1,56 @@
-import { PublicationFeedback } from '../components/admin/PublicationFeedback';
-import { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useAdmin } from '../context/AdminContext';
-import { useTheme } from '../context/ThemeContext';
-import { Settings } from '../components/Settings';
-import LearningManagementPanel from '../components/learning/LearningManagementPanel';
-import { api } from '../utils/api';
-import { ApiResponse, Settings as AppSettings } from '../types';
-import { SkillsTab } from '../components/admin/SkillsTab';
-import { ProjectsTab } from '../components/admin/ProjectsTab';
-import { ExperiencesTab } from '../components/admin/ExperiencesTab';
-import { ContactsTab } from '../components/admin/ContactsTab';
-import { ProjectTypesTab } from '../components/admin/ProjectTypesTab';
+import {lazy,Suspense,useEffect,useState} from 'react';
+import {useNavigate,useSearchParams} from 'react-router-dom';
+import {api} from '../utils/api';
+import type {Settings as AppSettings} from '../types';
+import type {AdminSection} from '../types/admin';
+import {adminDestinations,adminPath,adminSection} from '../utils/adminNavigation';
+import {AdminShell} from '../components/admin/ui/AdminShell';
+import {AdminOverviewPanel} from '../components/admin/AdminOverviewPanel';
+import {useAdminOverview} from '../hooks/useAdminOverview';
+import {usePublication} from '../hooks/usePublication';
+import {State} from '../components/ui/State';
+
+const SkillsTab=lazy(()=>import('../components/admin/SkillsTab').then(m=>({default:m.SkillsTab})));
+const ProjectsTab=lazy(()=>import('../components/admin/ProjectsTab').then(m=>({default:m.ProjectsTab})));
+const ExperiencesTab=lazy(()=>import('../components/admin/ExperiencesTab').then(m=>({default:m.ExperiencesTab})));
+const ContactsTab=lazy(()=>import('../components/admin/ContactsTab').then(m=>({default:m.ContactsTab})));
+const ProjectTypesTab=lazy(()=>import('../components/admin/ProjectTypesTab').then(m=>({default:m.ProjectTypesTab})));
+const Settings=lazy(()=>import('../components/Settings').then(m=>({default:m.Settings})));
 
 export function AdminDashboard() {
-  const { theme } = useTheme();
-  const [activeTab, setActiveTab] = useState('skills');
-  const [showLearningTab, setShowLearningTab] = useState(true);
-  const [showSettingsTab, setShowSettingsTab] = useState(true);
-  const { isAuthenticated } = useAdmin();
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    if (!isAuthenticated) {
-      navigate('/admin/login');
-    }
-  }, [isAuthenticated, navigate]);
-
-  useEffect(() => {
-    const fetchVisibility = async () => {
-      const response = await api.get<ApiResponse<AppSettings>>('/settings');
-      if ('data' in response && response.data?.visibility) {
-        setShowLearningTab(response.data.visibility.showLearning ?? true);
-        setShowSettingsTab(response.data.visibility.showAdmin ?? true);
-      }
+  const [params]=useSearchParams();
+  const navigate=useNavigate();
+  const [visibility,setVisibility]=useState({showSettings:true,showLearning:true});
+  const overview=useAdminOverview();
+  const publication=usePublication();
+  useEffect(()=>{
+    let active=true;
+    const update=(settings:AppSettings)=>{
+      if(active&&settings.visibility)setVisibility({showSettings:settings.visibility.showAdmin??true,showLearning:settings.visibility.showLearning??true});
     };
-    fetchVisibility();
-
-    const handleSettingsUpdate = (event: CustomEvent<AppSettings>) => {
-      if (event.detail.visibility) {
-        setShowLearningTab(event.detail.visibility.showLearning ?? true);
-        setShowSettingsTab(event.detail.visibility.showAdmin ?? true);
-      }
-    };
-
-    window.addEventListener('settings:updated', handleSettingsUpdate as EventListener);
-    return () => window.removeEventListener('settings:updated', handleSettingsUpdate as EventListener);
-  }, []);
-
-  const availableTabs = useMemo(
-    () => ['project-types', 'skills', 'projects', 'experiences', 'contacts', ...(showSettingsTab ? ['settings'] : []), ...(showLearningTab ? ['learning'] : [])],
-    [showLearningTab, showSettingsTab],
-  );
-
-  useEffect(() => {
-    if (!availableTabs.includes(activeTab)) {
-      setActiveTab(availableTabs[0] || 'skills');
-    }
-  }, [activeTab, availableTabs]);
-
-  const isLearningTab = activeTab === 'learning';
-
-  return (
-    <div className={`min-h-screen ${theme === 'dark' ? 'bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900' : 'bg-gradient-to-br from-gray-100 via-gray-50 to-gray-100'}`}>
-      <PublicationFeedback />
-      <div className={`${isLearningTab ? 'w-full py-0' : 'max-w-[1700px] mx-auto py-2'} px-0 sm:px-0 lg:px-0`}>
-        <div className={`grid grid-cols-1 ${isLearningTab ? 'min-h-[calc(100vh-72px)]' : 'lg:grid-cols-[220px_1fr] min-h-[calc(100vh-90px)]'}`}>
-          {!isLearningTab && (
-            <aside className={`lg:sticky lg:top-16 h-[calc(100vh-64px)] border-r ${theme === 'dark' ? 'border-gray-800 bg-[#0d1324]' : 'border-gray-200 bg-white'}`}>
-              <nav className="space-y-1.5 p-4">
-                {availableTabs.map((tab) => (
-                  <button
-                    key={tab}
-                    onClick={() => setActiveTab(tab)}
-                    className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${activeTab === tab
-                      ? 'bg-blue-500 text-white shadow-lg shadow-blue-500/30'
-                      : theme === 'dark'
-                        ? 'text-gray-300 hover:text-white hover:bg-gray-800'
-                        : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
-                      }`}
-                  >
-                    {tab.replace('-', ' ')}
-                  </button>
-                ))}
-              </nav>
-            </aside>
-          )}
-
-          <main className={`min-w-0 ${isLearningTab ? 'px-0 py-0' : 'px-4 sm:px-6 lg:px-8 py-4'}`}>
-            {/* Render the selected panel immediately; an exit animation must never block admin navigation. */}
-            <div key={activeTab} className="space-y-8">
-                {activeTab === 'skills' && <SkillsTab />}
-                {activeTab === 'project-types' && <ProjectTypesTab />}
-                {activeTab === 'projects' && <ProjectsTab />}
-                {activeTab === 'experiences' && <ExperiencesTab />}
-                {activeTab === 'contacts' && <ContactsTab />}
-                {activeTab === 'learning' && <LearningManagementPanel />}
-                {activeTab === 'settings' && (
-                  <div className="space-y-6">
-                    <Settings />
-                  </div>
-                )}
-            </div>
-          </main>
+    void api.getLive<AppSettings>('/settings').then(response=>{if('data' in response)update(response.data);});
+    const listener=(event:Event)=>update((event as CustomEvent<AppSettings>).detail);
+    window.addEventListener('settings:updated',listener);
+    return()=>{active=false;window.removeEventListener('settings:updated',listener);};
+  },[]);
+  const items=adminDestinations(visibility.showSettings,visibility.showLearning);
+  const section=adminSection(params.get('tab'),items);
+  const select=(target:AdminSection)=>{
+    if(items.some(item=>item.id===target))navigate(adminPath(target));
+  };
+  return <AdminShell active={section} items={items} pending={overview.state.status==='success'?overview.state.data.counts.pendingReplies:undefined} publication={publication} onSelect={select}>
+    {section==='overview'?<AdminOverviewPanel state={overview.state} refresh={overview.refresh} publication={publication} onSelect={select} canEditSettings={visibility.showSettings}/>:
+      <Suspense fallback={<State kind="loading" title="Loading section"/>}>
+        <div key={section} className="min-w-0 space-y-5">
+          <h1 className="text-3xl font-semibold tracking-tight">{items.find(item=>item.id===section)?.label}</h1>
+          {/* The existing CRUD panels remain functional until their dedicated rebuild PRs. */}
+          {section==='skills'&&<SkillsTab/>}
+          {section==='projects'&&<ProjectsTab/>}
+          {section==='project-types'&&<ProjectTypesTab/>}
+          {section==='experiences'&&<ExperiencesTab/>}
+          {section==='contacts'&&<ContactsTab/>}
+          {section==='settings'&&<Settings/>}
         </div>
-      </div>
-    </div>
-  );
+      </Suspense>}
+  </AdminShell>;
 }

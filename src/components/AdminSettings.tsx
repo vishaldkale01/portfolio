@@ -36,7 +36,7 @@ export function AdminSettings() {
   const fetchAdminSettings = useCallback(async () => {
     try {
       const response = await api.get<{ email: string; username: string; loginType: 'password' | 'otp' }>('/admin/settings');
-      if (!response.error && response.data) {
+      if ('data' in response && response.data) {
         setAdminData(response.data);
         setSelectedLoginType(response.data.loginType);
         setEmailData((prev) => ({ ...prev, email: response.data.email }));
@@ -58,7 +58,7 @@ export function AdminSettings() {
 
     try {
       const response = await api.put<{ message: string }>('/admin/update-email', emailData);
-      if (response.error) {
+      if ('error' in response) {
         setEmailError(response.error);
       } else {
         setEmailSuccess('Email updated successfully!');
@@ -95,7 +95,7 @@ export function AdminSettings() {
         newPassword: passwordData.newPassword
       });
       
-      if (response.error) {
+      if ('error' in response) {
         setPasswordError(response.error);
       } else {
         setPasswordSuccess('Password updated successfully!');
@@ -122,7 +122,7 @@ export function AdminSettings() {
         loginType: selectedLoginType
       });
       
-      if (response.error) {
+      if ('error' in response) {
         setLoginTypeError(response.error);
       } else {
         setLoginTypeSuccess('Login type updated successfully!');
