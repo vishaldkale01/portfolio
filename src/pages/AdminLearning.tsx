@@ -1,42 +1,29 @@
-import { PublicationFeedback } from '../components/admin/PublicationFeedback';
-import { useState } from 'react';
-import LearningManagementPanel from '../components/learning/LearningManagementPanel';
-import { learningApi } from '../utils/learningApi';
+import {lazy,Suspense} from 'react';
+import {useNavigate,useSearchParams} from 'react-router-dom';
+import {AdminShell} from '../components/admin/ui/AdminShell';
+import {LearningWorkspace} from '../components/learning/workspace/LearningWorkspace';
+import {useAdminOverview} from '../hooks/useAdminOverview';
+import {usePublication} from '../hooks/usePublication';
+import {adminDestinations,adminPath} from '../utils/adminNavigation';
+import {State} from '../components/ui/State';
 
-export default function AdminLearning() {
-  const [seeding, setSeeding] = useState(false);
-  const [seedMessage, setSeedMessage] = useState('');
+const LegacyAdminLearning=lazy(()=>import('./LegacyAdminLearning'));
 
-  const seedRoadmap = async () => {
-    setSeeding(true);
-    setSeedMessage('');
-    const response = await learningApi.seedPythonAlgoRoadmap();
-    if ('error' in response) setSeedMessage(response.error || 'Unable to seed roadmap');
-    else if (response.data) setSeedMessage(`${response.data.message}. Tasks created: ${response.data.tasksCreated}`);
-    setSeeding(false);
-  };
-
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 text-white">
-      <PublicationFeedback />
-      <div className="">
-        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-4xl font-bold bg-gradient-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent">
-              Learning Management
-            </h1>
-            {seedMessage && <p className="mt-2 text-sm text-blue-200">{seedMessage}</p>}
-          </div>
-          <button
-            onClick={seedRoadmap}
-            disabled={seeding}
-            className="rounded-lg border border-blue-400/30 bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-500 disabled:opacity-60"
-          >
-            {seeding ? 'Creating roadmap...' : 'Create Developer Practice Roadmap'}
-          </button>
-        </div>
-        <LearningManagementPanel />
-      </div>
-    </div>
-  );
+function WorkspaceShell(){
+  const navigate=useNavigate();
+  const overview=useAdminOverview();
+  const publication=usePublication();
+  return <AdminShell active="learning" items={adminDestinations()} pending={overview.state.status==='success'?(overview.state.data.counts.unreadMessages??overview.state.data.counts.pendingReplies):undefined}
+    publication={publication} onSelect={section=>navigate(adminPath(section))}
+    onAddSkill={()=>navigate('/admin/dashboard?tab=skills&add=skill')}
+    onAddProject={()=>navigate('/admin/dashboard?tab=projects&add=project')}
+    onAddExperience={()=>navigate('/admin/dashboard?tab=experiences&add=experience')}>
+    <LearningWorkspace/>
+  </AdminShell>;
+}
+export default function AdminLearning(){
+  const [params]=useSearchParams();
+  return params.get('view')==='legacy'
+    ?<Suspense fallback={<State kind="loading" title="Loading learning manager"/>}><LegacyAdminLearning/></Suspense>
+    :<WorkspaceShell/>;
 }
