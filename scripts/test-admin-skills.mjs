@@ -1,0 +1,22 @@
+import {URL} from 'node:url';
+import {Buffer} from 'node:buffer';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {test} from 'node:test';
+import ts from 'typescript';
+const source=readFileSync(new URL('../src/utils/adminSkills.ts',import.meta.url),'utf8');
+const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
+const {newSkillDraft,skillGroups,moveSkill,validateSkill}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
+test('new and existing zero proficiency, validation and group sorting',()=>{
+ assert.equal(newSkillDraft().proficiency,50);
+ assert.equal(validateSkill({name:'Node',category:'Backend',proficiency:0}),null);
+ assert.ok(validateSkill({name:'Node',category:'Backend',proficiency:101}));
+ assert.ok(validateSkill({name:'',category:'Backend',proficiency:50}));
+ const records=[{_id:'a',name:'Z',category:'Backend',proficiency:0},{_id:'b',name:'A',category:'Backend',proficiency:80},{_id:'c',name:'C',category:'DB',proficiency:30}];
+ assert.deepEqual(skillGroups(records,'','Backend','manual')[0][1].map(x=>x._id),['a','b']);
+ assert.deepEqual(skillGroups(records,'','Backend','name')[0][1].map(x=>x._id),['b','a']);
+ assert.deepEqual(skillGroups(records,'','Backend','proficiency')[0][1].map(x=>x._id),['b','a']);
+ assert.equal(skillGroups(records,'db','','manual')[0][0],'DB');
+ assert.deepEqual(moveSkill(['a','b','c'],'c','a'),['c','a','b']);
+ assert.deepEqual(moveSkill(['a','b'],'missing','a'),['a','b']);
+});

@@ -1,106 +1,34 @@
-import { useState, useEffect, useCallback } from 'react';
-import { api } from '../utils/api';
-import { Skill, ApiErrorResponse } from '../types';
+import {useCallback,useEffect,useRef,useState} from 'react';
+import {api} from '../utils/api';
+import type {AdminSkill,SkillDraft,SkillUndo} from '../types/adminSkills';
+import type {ApiResponse} from '../types';
 
-const isErrorResponse = (res: any): res is ApiErrorResponse => {
-    return 'error' in res && 'status' in res;
-};
-
-export function useSkills() {
-    const [skills, setSkills] = useState<Skill[]>([]);
-    const [categories, setCategories] = useState<string[]>([]);
-    const [loading, setLoading] = useState(false);
-    const [submitLoading, setSubmitLoading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-
-    const fetchSkills = useCallback(async () => {
-        setLoading(true);
-        setError(null);
-        try {
-            const skillsRes = await api.get<Skill[]>('/skills');
-            if (isErrorResponse(skillsRes)) throw new Error(skillsRes.error);
-            setSkills(skillsRes.data || []);
-        } catch (err) {
-            setError(err instanceof Error ? err.message : 'Failed to fetch data');
-        } finally {
-            setLoading(false);
-        }
-    }, []);
-
-    useEffect(() => {
-        fetchSkills();
-    }, [fetchSkills]);
-
-    useEffect(() => {
-        const uniqueCategories = [...new Set(skills.map(skill => skill.category))].filter(Boolean);
-        setCategories(uniqueCategories);
-    }, [skills]);
-
-    const createSkill = async (skill: Partial<Skill>) => {
-        setSubmitLoading(true);
-        setError(null);
-        try {
-            const response = await api.post<Skill>('/skills', skill);
-            if (isErrorResponse(response)) throw new Error(response.error);
-            await fetchSkills();
-            return true;
-        } catch (err) {
-            setError(err instanceof Error ? err.message : 'Failed to create skill');
-            return false;
-        } finally {
-            setSubmitLoading(false);
-        }
-    };
-
-    const updateSkill = async (id: string, skill: Partial<Skill>) => {
-        setSubmitLoading(true);
-        setError(null);
-        try {
-            const response = await api.put<Skill>(`/skills/${id}`, skill);
-            if (isErrorResponse(response)) throw new Error(response.error);
-            await fetchSkills();
-            return true;
-        } catch (err) {
-            setError(err instanceof Error ? err.message : 'Failed to update skill');
-            return false;
-        } finally {
-            setSubmitLoading(false);
-        }
-    };
-
-    const deleteSkill = async (id: string) => {
-        setSubmitLoading(true);
-        setError(null);
-        try {
-            const response = await api.delete(`/skills/${id}`);
-            if (isErrorResponse(response)) throw new Error(response.error);
-            await fetchSkills();
-            return true;
-        } catch (err) {
-            setError(err instanceof Error ? err.message : 'Failed to delete skill');
-            return false;
-        } finally {
-            setSubmitLoading(false);
-        }
-    };
-
-    const addCategory = (category: string) => {
-        if (category.trim()) {
-            setCategories(prev => [...prev, category.trim()]);
-        }
-    };
-
-    return {
-        skills,
-        categories,
-        loading,
-        submitLoading,
-        error,
-        setError,
-        fetchSkills,
-        createSkill,
-        updateSkill,
-        deleteSkill,
-        addCategory
-    };
+export function useSkills(){
+  const [skills,setSkills]=useState<AdminSkill[]>([]);
+  const [loading,setLoading]=useState(true);
+  const [error,setError]=useState<string|null>(null);
+  const [busy,setBusy]=useState(false);
+  const lock=useRef(false),generation=useRef(0);
+  const refresh=useCallback(async()=>{
+    const current=++generation.current;
+    setLoading(true);setError(null);
+    const res=await api.getLive<AdminSkill[]>('/skills');
+    if(current!==generation.current)return;
+    if('error' in res)setError(res.error);
+    else setSkills(res.data);
+    setLoading(false);
+  },[]);
+  useEffect(()=>{void refresh();const invalidate=()=>{generation.current++;};return invalidate;},[refresh]);
+  async function write<T>(operation:()=>Promise<ApiResponse<T>>):Promise<ApiResponse<T>>{
+    if(lock.current)return {error:'Another change is saving.',status:409};
+    lock.current=true;setBusy(true);
+    try{const result=await operation();await refresh();return result;}
+    finally{lock.current=false;setBusy(false);}
+  }
+  return {skills,loading,error,busy,refresh,
+    save:(draft:SkillDraft,key?:string)=>write(()=>key?api.put<AdminSkill>('/skills/'+encodeURIComponent(key),draft):api.post<AdminSkill>('/skills',draft)),
+    reorder:(category:string,ids:string[])=>write(()=>api.post('/admin/skills/reorder',{category,ids})),
+    remove:(ids:string[])=>write(()=>api.post<SkillUndo>('/admin/skills/delete',{ids})),
+    restore:(token:string)=>write(()=>api.post<{count:number}>('/admin/skills/restore',{token})),
+  };
 }
