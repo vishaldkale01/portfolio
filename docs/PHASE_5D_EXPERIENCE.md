@@ -1,0 +1,6 @@
+# Phase 5D – Experience
+- Career timeline in a responsive list with search (role, company, description, technologies, responsibilities), role filter, chronological/ alphabetical sort, public display order, accessible move-up/down buttons, and expandable responsibilities.
+- Editor uses an independent scroll area and always-visible actions; date range validation, current role toggle, list-entry editors, sparse patches preserving untouched fields, close/refresh guard, and saved/published feedback.
+- Supports multiple current roles as before. Setting a role current in the editor clears its end date; the legacy current-role endpoint still selects the newest current role.
+- Delete selected or individual records with confirmation; undo restores original records for ten minutes. Manual ordering is only available for the unfiltered timeline and persists through the Worker to the single public JSON. Existing records without order retain chronological display; no migration required.
+- Deployment: backend first, then frontend. Test build/lint, strict errors baseline, all frontend and backend tests, isolated live CRUD/reorder/delete/restore/publication and 360px drawer. Revision history/rollback and global navigation guards remain later phases; Learning unchanged.

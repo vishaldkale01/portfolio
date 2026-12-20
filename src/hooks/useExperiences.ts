@@ -1,98 +1,29 @@
-import { useState, useCallback } from 'react';
-import { api } from '../utils/api';
-import { Experience, ApiErrorResponse } from '../types';
+import {useCallback,useEffect,useRef,useState} from 'react';
+import {api} from '../utils/api';
+import type {ApiResponse,Experience} from '../types';
+import type {ExperienceDraft,ExperienceUndo} from '../types/adminExperiences';
 
-const isErrorResponse = (res: any): res is ApiErrorResponse => {
-    return 'error' in res && 'status' in res;
-};
-
-export function useExperiences() {
-    const [experiences, setExperiences] = useState<Experience[]>([]);
-    const [loading, setLoading] = useState(false);
-    const [submitLoading, setSubmitLoading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-
-    const fetchExperiences = useCallback(async () => {
-        setLoading(true);
-        setError(null);
-        try {
-            const experiencesRes = await api.get<Experience[]>('/experiences');
-            if (isErrorResponse(experiencesRes)) throw new Error(experiencesRes.error);
-            setExperiences(experiencesRes.data || []);
-        } catch (err) {
-            setError(err instanceof Error ? err.message : 'Failed to fetch experiences');
-        } finally {
-            setLoading(false);
-        }
-    }, []);
-
-    const createExperience = async (experience: Partial<Experience> & { startDateStr?: string; endDateStr?: string }) => {
-        setSubmitLoading(true);
-        setError(null);
-        try {
-            const dataToSubmit = {
-                ...experience,
-                startDate: experience.startDateStr ? new Date(experience.startDateStr) : undefined,
-                endDate: experience.endDateStr ? new Date(experience.endDateStr) : undefined
-            };
-            const response = await api.post<Experience>('/experiences', dataToSubmit);
-            if (isErrorResponse(response)) throw new Error(response.error);
-            await fetchExperiences();
-            return true;
-        } catch (err) {
-            setError(err instanceof Error ? err.message : 'Failed to create experience');
-            return false;
-        } finally {
-            setSubmitLoading(false);
-        }
-    };
-
-    const updateExperience = async (id: string, experience: Partial<Experience> & { startDateStr?: string; endDateStr?: string }) => {
-        setSubmitLoading(true);
-        setError(null);
-        try {
-            const dataToSubmit = {
-                ...experience,
-                startDate: experience.startDateStr ? new Date(experience.startDateStr) : undefined,
-                endDate: experience.endDateStr ? new Date(experience.endDateStr) : undefined
-            };
-            const response = await api.put<Experience>(`/experiences/${id}`, dataToSubmit);
-            if (isErrorResponse(response)) throw new Error(response.error);
-            await fetchExperiences();
-            return true;
-        } catch (err) {
-            setError(err instanceof Error ? err.message : 'Failed to update experience');
-            return false;
-        } finally {
-            setSubmitLoading(false);
-        }
-    };
-
-    const deleteExperience = async (id: string) => {
-        setSubmitLoading(true);
-        setError(null);
-        try {
-            const response = await api.delete(`/experiences/${id}`);
-            if (isErrorResponse(response)) throw new Error(response.error);
-            await fetchExperiences();
-            return true;
-        } catch (err) {
-            setError(err instanceof Error ? err.message : 'Failed to delete experience');
-            return false;
-        } finally {
-            setSubmitLoading(false);
-        }
-    };
-
-    return {
-        experiences,
-        loading,
-        submitLoading,
-        error,
-        setError,
-        fetchExperiences,
-        createExperience,
-        updateExperience,
-        deleteExperience
-    };
+export function useExperiences(){
+ const [experiences,setExperiences]=useState<Experience[]>([]),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState<string|null>(null);
+ const lock=useRef(false),generation=useRef(0);
+ const refresh=useCallback(async()=>{
+  const request=++generation.current;setLoading(true);setError(null);
+  const r=await api.getLive<Experience[]>('/experiences');
+  if(request!==generation.current)return;
+  if('error' in r)setError(r.error);else setExperiences(r.data);
+  setLoading(false);
+ },[]);
+ useEffect(()=>{void refresh();const invalidate=()=>{generation.current++;};return invalidate;},[refresh]);
+ async function write<T>(operation:()=>Promise<ApiResponse<T>>):Promise<ApiResponse<T>>{
+  if(lock.current)return {error:'Another change is saving.',status:409};
+  lock.current=true;setBusy(true);
+  try{const r=await operation();if('data' in r)await refresh();return r;}
+  finally{lock.current=false;setBusy(false);}
+ }
+ return {experiences,loading,busy,error,refresh,
+  save:(draft:Partial<ExperienceDraft>,key?:string)=>write(()=>key?api.put<Experience>('/experiences/'+encodeURIComponent(key),draft):api.post<Experience>('/experiences',draft)),
+  reorder:(ids:string[])=>write(()=>api.post('/admin/experiences/reorder',{ids})),
+  remove:(ids:string[])=>write(()=>api.post<ExperienceUndo>('/admin/experiences/delete',{ids})),
+  restore:(token:string)=>write(()=>api.post('/admin/experiences/restore',{token})),
+ };
 }
