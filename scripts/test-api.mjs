@@ -7,7 +7,8 @@ import ts from 'typescript';
 
 // Compile the actual client with a deterministic test URL. No production calls.
 const source = readFileSync(new URL('../src/utils/api.ts', import.meta.url), 'utf8')
-  .replace("import { getApiUrl } from './config';", "const getApiUrl = (endpoint: string) => 'https://example.test/api' + endpoint;");
+  .replace("import { getApiUrl } from './config';", "const getApiUrl = (endpoint: string) => 'https://example.test/api' + endpoint;")
+  .replace(/import \{[^}]+\} from '\.\/publicSnapshot';/, 'const snapshotEnabled = false;');
 const js = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
 }).outputText;

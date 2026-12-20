@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { learningApi, LearningPlan } from '../utils/learningApi';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { SNAPSHOT_UPDATED } from '../utils/publicSnapshot';
 import { useTheme } from '../context/ThemeContext';
 
 export default function Learning() {
@@ -16,14 +17,16 @@ export default function Learning() {
     setIsAdmin(!!localStorage.getItem('adminToken'));
 
     const fetchPlans = async () => {
-      setLoading(true);
+      setError(null);
       const response = await learningApi.getAllPlans();
-      if (response.error) setError(response.error);
-      else if (response.data) setPlans(response.data);
+      if ('error' in response) setError(response.error);
+      else setPlans(response.data);
       setLoading(false);
     };
 
     fetchPlans();
+    window.addEventListener(SNAPSHOT_UPDATED, fetchPlans);
+    return () => window.removeEventListener(SNAPSHOT_UPDATED, fetchPlans);
   }, []);
 
   const getStatusClass = (status: LearningPlan['status']) => {

@@ -1,5 +1,6 @@
 import { ApiResponse } from '../types';
 import { getApiUrl } from './config';
+import { getPublicSnapshot, selectSnapshot, snapshotEnabled, snapshotEndpoint } from './publicSnapshot';
 
 class ApiError extends Error {
   constructor(
@@ -80,7 +81,12 @@ class ApiService {
         window.dispatchEvent(new CustomEvent('auth:expired'));
         return { error: 'Authentication expired', status: 401 };
       }
-      return await this.handleResponse<T>(response);
+      const result = await this.handleResponse<T>(response);
+      const revision = Number(response.headers.get('X-Saved-Revision'));
+      if (method !== 'GET' && Number.isSafeInteger(revision) && revision > 0 && 'data' in result) {
+        window.dispatchEvent(new CustomEvent('portfolio:saved', { detail: revision }));
+      }
+      return result;
     } catch (error) {
       if (controller.signal.aborted) {
         return { error: method === 'GET' ? 'Request timed out. Please try again.' : 'Request timed out. Check whether the operation succeeded before retrying.', status: 408 };
@@ -98,6 +104,18 @@ class ApiService {
   }
 
   async get<T>(endpoint: string): Promise<ApiResponse<T>> {
+    if (snapshotEnabled && !localStorage.getItem('adminToken') && snapshotEndpoint(endpoint)) {
+      const snapshot = await getPublicSnapshot();
+      if (snapshot) {
+        const data = selectSnapshot(snapshot, endpoint);
+        if (data === null && endpoint.startsWith('/learning/plans/')) return { error: 'Learning plan not found', status: 404 };
+        if (data !== undefined) return { data: data as T };
+      }
+    }
+    return this.getLive<T>(endpoint);
+  }
+
+  async getLive<T>(endpoint: string): Promise<ApiResponse<T>> {
     const result = await this.attempt<T>(endpoint, 'GET');
     if ('error' in result && [408, 500, 502, 503, 504].includes(result.status)) {
       await new Promise<void>((resolve) => setTimeout(resolve, 500));

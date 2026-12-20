@@ -1,3 +1,4 @@
+import { PublicationFeedback } from '../components/admin/PublicationFeedback';
 import { useState } from 'react';
 import LearningManagementPanel from '../components/learning/LearningManagementPanel';
 import { learningApi } from '../utils/learningApi';
@@ -17,6 +18,7 @@ export default function AdminLearning() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 text-white">
+      <PublicationFeedback />
       <div className="">
         <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>

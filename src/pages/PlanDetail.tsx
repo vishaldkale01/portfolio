@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { DailyLearningLog, LearningTask, PlanDetail as PlanDetailType, learningApi, timeApi } from '../utils/learningApi';
+import { SNAPSHOT_UPDATED } from '../utils/publicSnapshot';
+import { useAdmin } from '../context/AdminContext';
 import { useTheme } from '../context/ThemeContext';
 
 const formatDuration = (seconds = 0) => {
@@ -41,6 +43,7 @@ export default function PlanDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { theme } = useTheme();
+  const { isAuthenticated } = useAdmin();
   const [detail, setDetail] = useState<PlanDetailType | null>(null);
   const [dailyLogs, setDailyLogs] = useState<DailyLearningLog[]>([]);
   const [stats, setStats] = useState({ todaySeconds: 0, weekSeconds: 0, totalSeconds: 0 });
@@ -48,34 +51,30 @@ export default function PlanDetail() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let active = true;
     const fetchData = async () => {
       if (!id) return;
-      setLoading(true);
-      const [planResponse, logsResponse, dailyResponse, weeklyResponse, planStatsResponse] = await Promise.all([
-        learningApi.getPlanById(id),
-        learningApi.getDailyLogs(id, 8),
-        timeApi.getDailyStats(),
-        timeApi.getWeeklyStats(),
-        timeApi.getPlanStats(id),
-      ]);
-
-      if ('error' in planResponse) {
-        setError(planResponse.error || 'Unable to load plan');
-      } else if (planResponse.data) {
-        setDetail(planResponse.data);
-      }
-
-      if ('data' in logsResponse && logsResponse.data) setDailyLogs(logsResponse.data);
-      setStats({
-        todaySeconds: 'data' in dailyResponse && dailyResponse.data ? dailyResponse.data.totalSeconds : 0,
-        weekSeconds: 'data' in weeklyResponse && weeklyResponse.data ? weeklyResponse.data.totalSeconds : 0,
-        totalSeconds: 'data' in planStatsResponse && planStatsResponse.data ? planStatsResponse.data.totalSeconds : 0,
-      });
+      const planResponse = await learningApi.getPlanById(id);
+      if (!active) return;
+      if ('error' in planResponse) setError(planResponse.error || 'Unable to load plan');
+      else { setError(null); setDetail(planResponse.data); }
       setLoading(false);
+      const [logsResponse, dailyResponse, weeklyResponse, planStatsResponse] = await Promise.all([
+        isAuthenticated ? learningApi.getDailyLogs(id, 8) : Promise.resolve({ data: [] as DailyLearningLog[] }),
+        timeApi.getDailyStats(), timeApi.getWeeklyStats(), timeApi.getPlanStats(id),
+      ]);
+      if (!active) return;
+      if ('data' in logsResponse) setDailyLogs(logsResponse.data);
+      setStats({
+        todaySeconds: 'data' in dailyResponse ? dailyResponse.data.totalSeconds : 0,
+        weekSeconds: 'data' in weeklyResponse ? weeklyResponse.data.totalSeconds : 0,
+        totalSeconds: 'data' in planStatsResponse ? planStatsResponse.data.totalSeconds : 0,
+      });
     };
-
-    fetchData();
-  }, [id]);
+    void fetchData();
+    window.addEventListener(SNAPSHOT_UPDATED, fetchData);
+    return () => { active = false; window.removeEventListener(SNAPSHOT_UPDATED, fetchData); };
+  }, [id, isAuthenticated]);
 
   const phaseRows = useMemo(() => {
     if (!detail) return [];
@@ -262,6 +261,7 @@ export default function PlanDetail() {
               </div>
             </div>
 
+            {isAuthenticated && (
             <div className={`rounded-2xl border p-5 transition-all duration-300 ${theme === 'dark' ? 'border-gray-800 bg-[#10182c]/80' : 'border-gray-300 bg-white shadow-sm'}`}>
               <h2 className={`text-base font-bold uppercase tracking-wider ${theme === 'dark' ? 'text-slate-200' : 'text-slate-700'}`}>Recent Daily Logs</h2>
               <div className="mt-4 space-y-3">
@@ -280,6 +280,7 @@ export default function PlanDetail() {
                 )}
               </div>
             </div>
+            )}
           </aside>
         </div>
       </div>

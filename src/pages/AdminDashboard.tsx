@@ -1,3 +1,4 @@
+import { PublicationFeedback } from '../components/admin/PublicationFeedback';
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -63,6 +64,7 @@ export function AdminDashboard() {
 
   return (
     <div className={`min-h-screen ${theme === 'dark' ? 'bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900' : 'bg-gradient-to-br from-gray-100 via-gray-50 to-gray-100'}`}>
+      <PublicationFeedback />
       <div className={`${isLearningTab ? 'w-full py-0' : 'max-w-[1700px] mx-auto py-2'} px-0 sm:px-0 lg:px-0`}>
         <div className={`grid grid-cols-1 ${isLearningTab ? 'min-h-[calc(100vh-72px)]' : 'lg:grid-cols-[220px_1fr] min-h-[calc(100vh-90px)]'}`}>
           {!isLearningTab && (

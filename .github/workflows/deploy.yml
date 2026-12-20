@@ -2,7 +2,11 @@ name: Deploy Vite React App to GitHub Pages
 
 on:
   push:
-    branches: [ main ]   # 👈 runs whenever you push to main
+    branches: [ main ]
+  workflow_run:
+    workflows: [Refresh public portfolio fallback]
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: read
@@ -15,22 +19,28 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 18
+          node-version: 22
           cache: npm
 
       - name: Install dependencies
         run: npm ci
 
       - name: Build project
+        env:
+          VITE_API_URL: ${{ vars.PORTFOLIO_API_URL }}
+          VITE_PUBLIC_DATA_URL: ${{ vars.PUBLIC_SNAPSHOT_URL }}
         run: npm run build
 
       - name: Upload build output

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import CodeExerciseEditor from '../components/learning/CodeExerciseEditor';
 import Timer from '../components/learning/Timer';
+import { SNAPSHOT_UPDATED } from '../utils/publicSnapshot';
 import { useAdmin } from '../context/AdminContext';
 import { Flashcard, LearningExercise, LearningTask, TaskComment, commentApi, learningApi, timeApi } from '../utils/learningApi';
 
@@ -161,8 +162,8 @@ export default function TaskDetail() {
     setPhaseTitle(matchedPhaseTitle);
 
     if (currentTask) {
-      await fetchComments(currentTask._id);
-      const timerResponse = await timeApi.getActiveTimer(currentTask._id);
+      void fetchComments(currentTask._id);
+      const timerResponse = isAuthenticated ? await timeApi.getActiveTimer(currentTask._id) : { data: { activeTimer: null } };
       if ('data' in timerResponse && timerResponse.data) {
         setActiveTimer((timerResponse.data as ActiveTimerResponse).activeTimer);
       }
@@ -179,11 +180,14 @@ export default function TaskDetail() {
     }
 
     setLoading(false);
-  }, [fetchComments, taskId]);
+  }, [fetchComments, taskId, isAuthenticated]);
 
   useEffect(() => {
     fetchTaskAndRelated();
-  }, [fetchTaskAndRelated]);
+    if (isAuthenticated) return;
+    window.addEventListener(SNAPSHOT_UPDATED, fetchTaskAndRelated);
+    return () => window.removeEventListener(SNAPSHOT_UPDATED, fetchTaskAndRelated);
+  }, [fetchTaskAndRelated, isAuthenticated]);
 
   const updateStatus = async (status: LearningTask['status']) => {
     if (!task) return;
