@@ -10,11 +10,12 @@ const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext
 const {adminDestinations,adminSection,adminPath,matchCommands}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
 test('overview default, all existing destinations, and learning route preserved',()=>{
  const items=adminDestinations();
- assert.equal(items.length,8);
+ assert.equal(items.length,9);
  assert.equal(adminSection(null,items),'overview');
  assert.equal(adminSection('invalid',items),'overview');
  for(const item of items)assert.equal(adminSection(item.id,items),item.id);
  assert.equal(adminPath('learning'),'/admin/learning');
+ assert.equal(adminPath('revisions'),'/admin/dashboard?tab=revisions');
  assert.equal(adminPath('skills'),'/admin/dashboard?tab=skills');
  assert.equal(adminPath('overview'),'/admin/dashboard');
 });

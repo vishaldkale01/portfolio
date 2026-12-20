@@ -48,9 +48,7 @@ jobs:
       - name: Run regression checks
         run: |
           npm run lint
-          node scripts/test-api.mjs
-          node scripts/test-public-data.mjs
-          node scripts/test-snapshot-cache.mjs
+          node --test scripts/test-*.mjs
 
       - name: Build project
         env:

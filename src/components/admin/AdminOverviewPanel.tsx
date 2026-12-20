@@ -30,7 +30,7 @@ export function AdminOverviewPanel({state,refresh,publication,onSelect,canEditSe
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
       <div className="space-y-4">
         <section className="overflow-hidden rounded-xl border border-line bg-surface">
-          <header className="border-b border-line px-4 py-3"><h2 className="font-semibold">Recent content updates</h2><p className="text-xs text-ink-muted">Record timestamps; revision history will be added separately.</p></header>
+          <header className="border-b border-line px-4 py-3"><h2 className="font-semibold">Recent content updates</h2><p className="text-xs text-ink-muted">Recently created or updated content.</p></header>
           {overview&&overview.recentContent.length===0&&<p className="p-5 text-sm text-ink-muted">No timestamped content yet.</p>}
           {overview?.recentContent.map(entry=><button key={`${entry.collection}:${entry.id}`} type="button" onClick={()=>onSelect(entry.collection)} className="flex w-full items-center gap-3 border-b border-line px-4 py-3 text-left last:border-0 hover:bg-surface-raised">
             <span className="rounded-lg bg-surface-raised p-2 text-action-text"><Icon name={entry.collection==='experiences'?'experience':entry.collection}/></span>
@@ -52,7 +52,7 @@ export function AdminOverviewPanel({state,refresh,publication,onSelect,canEditSe
             <div className="flex items-center justify-between gap-2 text-sm"><span className="text-ink-muted">D1 saved revision</span><span className="font-mono">{status?saved:'—'}</span></div>
             <div className="flex items-center justify-between gap-2 text-sm"><span className="text-ink-muted">Public snapshot</span><span className={published&&!error?'text-status-success':'text-ink-muted'}>{error?'Unknown':status?published?'In sync':'Pending': 'Unknown'}</span></div>
             {(error||status?.last_error)&&<p role="alert" className="break-words rounded-md border border-status-warning p-2 text-xs text-status-warning">{error??status?.last_error}</p>}
-            <Button variant="secondary" className="w-full" onClick={()=>void publication.refresh()}>Refresh publication status</Button>
+            <Button variant="secondary" className="w-full" onClick={()=>onSelect('revisions')}>View revision history</Button>
           </div>
         </section>
         <section className="rounded-xl border border-line bg-surface">

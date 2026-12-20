@@ -13,6 +13,7 @@ const ProjectsTab=lazy(()=>import('../components/admin/ProjectsTab').then(m=>({d
 const ExperiencesTab=lazy(()=>import('../components/admin/ExperiencesTab').then(m=>({default:m.ExperiencesTab})));
 const ContactsTab=lazy(()=>import('../components/admin/ContactsTab').then(m=>({default:m.ContactsTab})));
 const ProjectTypesTab=lazy(()=>import('../components/admin/ProjectTypesTab').then(m=>({default:m.ProjectTypesTab})));
+const RevisionsPanel=lazy(()=>import('../components/admin/revisions/RevisionsPanel').then(m=>({default:m.RevisionsPanel})));
 const Settings=lazy(()=>import('../components/Settings').then(m=>({default:m.Settings})));
 
 export function AdminDashboard() {
@@ -37,13 +38,14 @@ export function AdminDashboard() {
     {section==='overview'?<AdminOverviewPanel state={overview.state} refresh={overview.refresh} publication={publication} onSelect={select} canEditSettings={true} onAddSkill={addSkill} onAddProject={addProject} onAddExperience={addExperience}/>:
       <Suspense fallback={<State kind="loading" title="Loading section"/>}>
         <div key={section} className="min-w-0 space-y-5">
-          {!['skills','projects','project-types','experiences','contacts','settings'].includes(section)&&<h1 className="text-3xl font-semibold tracking-tight">{items.find(item=>item.id===section)?.label}</h1>}
+          {!['skills','projects','project-types','experiences','contacts','settings','revisions'].includes(section)&&<h1 className="text-3xl font-semibold tracking-tight">{items.find(item=>item.id===section)?.label}</h1>}
           {/* The existing CRUD panels remain functional until their dedicated rebuild PRs. */}
           {section==='skills'&&<SkillsTab addRequested={params.get('add')==='skill'} onAddHandled={clearAdd}/>}
           {section==='projects'&&<ProjectsTab addRequested={params.get('add')==='project'} onAddHandled={clearProjectAdd}/>}
           {section==='project-types'&&<ProjectTypesTab/>}
           {section==='experiences'&&<ExperiencesTab addRequested={params.get('add')==='experience'} onAddHandled={clearExperienceAdd}/>}
           {section==='contacts'&&<ContactsTab/>}
+          {section==='revisions'&&<RevisionsPanel publication={publication}/>}
           {section==='settings'&&<Settings onDirtyChange={setSettingsDirty}/>}
         </div>
       </Suspense>}
