@@ -37,6 +37,21 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Verify production API and snapshot configuration
+        env:
+          PORTFOLIO_API_URL: ${{ vars.PORTFOLIO_API_URL }}
+          PUBLIC_SNAPSHOT_URL: ${{ vars.PUBLIC_SNAPSHOT_URL }}
+        run: |
+          test "$PORTFOLIO_API_URL" = 'https://portfolio-migration-staging.vishaldkale01.workers.dev/api'
+          test "$PUBLIC_SNAPSHOT_URL" = 'https://portfolio-migration-staging.vishaldkale01.workers.dev/data/public.json'
+
+      - name: Run regression checks
+        run: |
+          npm run lint
+          node scripts/test-api.mjs
+          node scripts/test-public-data.mjs
+          node scripts/test-snapshot-cache.mjs
+
       - name: Build project
         env:
           VITE_API_URL: ${{ vars.PORTFOLIO_API_URL }}
