@@ -1,307 +1,56 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { DailyLearningLog, LearningTask, PlanDetail as PlanDetailType, learningApi, timeApi } from '../utils/learningApi';
-import { SNAPSHOT_UPDATED } from '../utils/publicSnapshot';
-import { useAdmin } from '../context/AdminContext';
-import { useTheme } from '../context/ThemeContext';
+import {useCallback,useState} from 'react';
+import {Link,useParams} from 'react-router-dom';
+import {useAdmin} from '../context/AdminContext';
+import {readPlan,useLearningRead} from '../hooks/usePublicLearning';
+import {completion,dateLabel,duration,filterTasks,groupTasks} from '../utils/publicLearning';
+import {plainLearningText} from '../utils/learningWorkspace';
+import {Progress,TaskRow,panel,field} from '../components/learning/public/LearningUI';
+import {State} from '../components/ui/State';
+import type {TaskFilter} from '../types/publicLearning';
+import {learningApi,timeApi} from '../utils/learningApi';
 
-const formatDuration = (seconds = 0) => {
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
-};
-
-const statusProgress = (status: LearningTask['status']) => {
-  if (status === 'completed') return 100;
-  if (status === 'revised') return 85;
-  if (status === 'practiced') return 65;
-  if (status === 'in-progress' || status === 'learning') return 35;
-  return 0;
-};
-
-const formatTopicStatus = (status: LearningTask['status']) => {
-  if (status === 'pending' || status === 'not-started') return 'Not Started';
-  if (status === 'in-progress' || status === 'learning') return 'Learning';
-  if (status === 'practiced') return 'Practiced';
-  if (status === 'revised') return 'Revised';
-  return 'Completed';
-};
-const cleanText = (value?: string) => {
-  return (value || '')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-};
-
-const getTaskSummary = (task: LearningTask) => {
-  const raw = task.lessonSections?.slice().sort((a, b) => a.order - b.order)[0]?.content || task.exercise?.prompt || task.description || task.aim || '';
-  return cleanText(raw);
-};
-
-export default function PlanDetail() {
-  const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
-  const { theme } = useTheme();
-  const { isAuthenticated } = useAdmin();
-  const [detail, setDetail] = useState<PlanDetailType | null>(null);
-  const [dailyLogs, setDailyLogs] = useState<DailyLearningLog[]>([]);
-  const [stats, setStats] = useState({ todaySeconds: 0, weekSeconds: 0, totalSeconds: 0 });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    const fetchData = async () => {
-      if (!id) return;
-      const planResponse = await learningApi.getPlanById(id);
-      if (!active) return;
-      if ('error' in planResponse) setError(planResponse.error || 'Unable to load plan');
-      else { setError(null); setDetail(planResponse.data); }
-      setLoading(false);
-      const [logsResponse, dailyResponse, weeklyResponse, planStatsResponse] = await Promise.all([
-        isAuthenticated ? learningApi.getDailyLogs(id, 8) : Promise.resolve({ data: [] as DailyLearningLog[] }),
-        timeApi.getDailyStats(), timeApi.getWeeklyStats(), timeApi.getPlanStats(id),
-      ]);
-      if (!active) return;
-      if ('data' in logsResponse) setDailyLogs(logsResponse.data);
-      setStats({
-        todaySeconds: 'data' in dailyResponse ? dailyResponse.data.totalSeconds : 0,
-        weekSeconds: 'data' in weeklyResponse ? weeklyResponse.data.totalSeconds : 0,
-        totalSeconds: 'data' in planStatsResponse ? planStatsResponse.data.totalSeconds : 0,
-      });
-    };
-    void fetchData();
-    window.addEventListener(SNAPSHOT_UPDATED, fetchData);
-    return () => { active = false; window.removeEventListener(SNAPSHOT_UPDATED, fetchData); };
-  }, [id, isAuthenticated]);
-
-  const phaseRows = useMemo(() => {
-    if (!detail) return [];
-    return detail.phases
-      .slice()
-      .sort((a, b) => a.order - b.order)
-      .map((phase) => {
-        const tasks = detail.tasks
-          .filter((task) => task.phaseId === phase._id)
-          .sort((a, b) => (a.order || 0) - (b.order || 0) || a.createdAt.localeCompare(b.createdAt));
-        const completed = tasks.filter((task) => task.status === 'completed').length;
-        const progress = tasks.length ? Math.round((completed / tasks.length) * 100) : 0;
-        return { phase, tasks, completed, progress };
-      });
-  }, [detail]);
-
-  const orderedTasks = useMemo(() => phaseRows.flatMap((row) => row.tasks), [phaseRows]);
-  const completedTasks = orderedTasks.filter((task) => task.status === 'completed').length;
-  const totalProgress = orderedTasks.length ? Math.round((completedTasks / orderedTasks.length) * 100) : 0;
-  const currentTask = orderedTasks.find((task) => task.status !== 'completed') || orderedTasks[0];
-
-  if (loading) {
-    return (
-      <div className={`min-h-screen flex items-center justify-center ${theme === 'dark' ? 'bg-[#0f1529] text-white' : 'bg-gray-100 text-gray-900'}`}>
-        Loading roadmap...
-      </div>
-    );
-  }
-
-  if (error || !detail) {
-    return (
-      <div className={`min-h-screen flex items-center justify-center ${theme === 'dark' ? 'bg-[#0f1529]' : 'bg-gray-100'}`}>
-        <div className="text-red-400">Error: {error || 'Plan not found'}</div>
-      </div>
-    );
-  }
-
-  return (
-    <div className={`min-h-screen px-4 py-8 sm:px-6 ${theme === 'dark' ? 'bg-[#0f1529] text-white' : 'bg-gray-100 text-gray-900'}`}>
-      <div className="mx-auto max-w-7xl space-y-6">
-        <button onClick={() => navigate('/learning')} className={theme === 'dark' ? 'text-sm text-blue-300 hover:text-blue-200 transition-colors' : 'text-sm text-blue-600 hover:text-blue-500 transition-colors'}>
-          &larr; Back to learning plans
-        </button>
-
-        <section className={`rounded-2xl border p-6 transition-all duration-300 ${theme === 'dark' ? 'border-gray-800 bg-gradient-to-br from-[#10182c] to-[#0e1628]' : 'border-gray-300 bg-white shadow-sm'}`}>
-          <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-            <div>
-              <p className="text-xs uppercase tracking-[0.25em] text-blue-400 font-semibold">Roadmap</p>
-              <h1 className={`mt-2 text-3xl font-bold tracking-tight md:text-4xl ${theme === 'dark' ? 'text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-slate-400' : 'text-gray-900'}`}>{detail.plan.title}</h1>
-              {detail.plan.description && <p className={`mt-4 max-w-3xl leading-7 text-sm ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'}`}>{detail.plan.description}</p>}
-              <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-                <Metric label="Progress" value={`${totalProgress}%`} />
-                <Metric label="Tasks" value={`${completedTasks}/${orderedTasks.length}`} />
-                <Metric label="Today" value={formatDuration(stats.todaySeconds)} />
-                <Metric label="This Week" value={formatDuration(stats.weekSeconds)} />
-              </div>
-            </div>
-
-            <div className={`rounded-xl border p-5 flex flex-col justify-between ${theme === 'dark' ? 'border-blue-500/20 bg-[#16223f]/60' : 'border-blue-200 bg-blue-50'}`}>
-              <div>
-                <p className="text-xs uppercase tracking-[0.2em] text-blue-400 font-semibold">Current Lesson</p>
-                {currentTask ? (
-                  <>
-                    <h2 className={`mt-3 text-lg font-bold leading-snug ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>{currentTask.title}</h2>
-                    <p className={`mt-2 text-xs leading-5 line-clamp-3 ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'}`}>{getTaskSummary(currentTask) || 'Continue your next learning task.'}</p>
-                  </>
-                ) : (
-                  <p className="mt-3 text-xs text-gray-400">No tasks in this roadmap yet.</p>
-                )}
-              </div>
-              {currentTask && (
-                <button onClick={() => navigate(`/task/${currentTask._id}`)} className="mt-4 w-full rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-blue-500 transition-colors shadow-md hover:shadow-blue-500/10">
-                  Open Study Page
-                </button>
-              )}
-            </div>
-          </div>
-        </section>
-
-        <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
-          <section className="relative pl-6 sm:pl-8 space-y-8 py-4">
-            {/* Continuous vertical timeline path line */}
-            <div className={`absolute left-[11px] sm:left-[15px] top-0 bottom-0 w-0.5 ${theme === 'dark' ? 'bg-gray-800' : 'bg-gray-200'}`} />
-
-            {phaseRows.map(({ phase, tasks, completed, progress }) => (
-              <div key={phase._id} className="relative space-y-4">
-                {/* Timeline node marker */}
-                <div className={`absolute -left-[21px] sm:-left-[25px] top-1 flex h-6 w-6 items-center justify-center rounded-full border-2 transition-colors ${
-                  theme === 'dark' ? 'bg-[#0f1529]' : 'bg-gray-100'
-                } ${
-                  progress === 100 
-                    ? 'border-green-500 shadow-[0_0_8px_rgba(34,197,94,0.4)]' 
-                    : progress > 0 
-                      ? 'border-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.4)]' 
-                      : 'border-gray-500 dark:border-gray-700'
-                }`}>
-                  <span className={`h-2 w-2 rounded-full ${
-                    progress === 100 
-                      ? 'bg-green-500' 
-                      : progress > 0 
-                        ? 'bg-blue-500' 
-                        : 'bg-gray-500 dark:bg-gray-700'
-                  }`} />
-                </div>
-
-                {/* Phase content header */}
-                <div className="flex flex-col gap-1 pl-1">
-                  <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-400">Phase {phase.order}</span>
-                  <div className="flex flex-col gap-1.5 sm:flex-row sm:items-baseline sm:justify-between">
-                    <h2 className={`text-xl font-bold tracking-tight ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>{phase.title}</h2>
-                    <span className="text-xs text-gray-500 dark:text-gray-400 font-mono">{completed}/{tasks.length} completed ({progress}%)</span>
-                  </div>
-                  {phase.description && <p className={`text-xs leading-5 max-w-3xl mt-1 ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>{phase.description}</p>}
-                </div>
-
-                {/* Tasks list in timeline */}
-                <div className="space-y-3 pl-1">
-                  {tasks.map((task) => (
-                    <button
-                      key={task._id}
-                      onClick={() => navigate(`/task/${task._id}`)}
-                      className={`group relative grid w-full gap-4 rounded-xl border p-4 text-left transition-all duration-300 md:grid-cols-[1fr_120px_100px] ${
-                        theme === 'dark'
-                          ? 'border-gray-800 bg-[#16223f]/25 hover:border-blue-500/30 hover:bg-[#16223f]/50 hover:shadow-lg hover:shadow-blue-500/5'
-                          : 'border-gray-200 bg-white hover:border-blue-500/30 hover:bg-gray-50 hover:shadow-md'
-                      }`}
-                    >
-                      <div className="flex flex-col gap-1 min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className={`flex items-center gap-1 px-2 py-0.5 text-[9px] font-bold tracking-wider uppercase rounded-full border ${
-                            task.status === 'completed' 
-                              ? 'bg-green-500/10 text-green-400 border-green-500/20' 
-                              : task.status === 'in-progress' || task.status === 'learning' || task.status === 'practiced' || task.status === 'revised'
-                                ? 'bg-blue-500/10 text-blue-400 border-blue-500/20' 
-                                : 'bg-gray-500/10 text-gray-400 border-gray-500/20'
-                          }`}>
-                            <span className={`h-1.5 w-1.5 rounded-full ${
-                              task.status === 'completed' 
-                                ? 'bg-green-400 animate-pulse' 
-                                : task.status === 'in-progress' || task.status === 'learning' || task.status === 'practiced' || task.status === 'revised'
-                                  ? 'bg-blue-400 animate-pulse' 
-                                  : 'bg-gray-400'
-                            }`} />
-                            {formatTopicStatus(task.status)}
-                          </span>
-                          {typeof task.confidenceScore === 'number' && (
-                            <span className="text-[9px] font-bold tracking-wider uppercase border border-purple-500/25 bg-purple-500/10 px-2 py-0.5 rounded-full text-purple-300">
-                              Confidence {Math.min(5, Math.max(1, Math.round(task.confidenceScore)))}/5
-                            </span>
-                          )}
-                        </div>
-                        <h3 className={`mt-1.5 text-base font-semibold group-hover:text-blue-500 transition-colors duration-200 ${theme === 'dark' ? 'text-slate-100 group-hover:text-blue-400' : 'text-slate-800'}`}>{task.title}</h3>
-                        <p className={`mt-1 line-clamp-2 text-xs leading-5 ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`}>{getTaskSummary(task)}</p>
-                      </div>
-                      <div className="flex flex-col justify-center text-xs">
-                        <span className="text-gray-500 dark:text-gray-400/60 uppercase tracking-wider text-[8px] font-bold font-mono">Time Spent</span>
-                        <span className={`font-semibold mt-0.5 font-mono ${theme === 'dark' ? 'text-slate-200' : 'text-slate-700'}`}>{formatDuration(task.totalTimeSpent)}</span>
-                      </div>
-                      <div className="flex flex-col justify-center gap-1">
-                        <div className="flex items-center justify-between text-[10px]">
-                          <span className="text-gray-500 dark:text-gray-400/60 uppercase tracking-wider text-[8px] font-bold font-mono">Progress</span>
-                          <span className={`font-bold font-mono ${theme === 'dark' ? 'text-green-400' : 'text-green-600'}`}>{statusProgress(task.status)}%</span>
-                        </div>
-                        <div className={`h-1 w-full rounded-full overflow-hidden ${theme === 'dark' ? 'bg-gray-800' : 'bg-gray-200'}`}>
-                          <div className={`h-full rounded-full transition-all duration-500 ${
-                            task.status === 'completed' ? 'bg-green-500' : 'bg-blue-500'
-                          }`} style={{ width: `${statusProgress(task.status)}%` }} />
-                        </div>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </section>
-
-          <aside className="space-y-4">
-            <div className={`rounded-2xl border p-5 transition-all duration-300 ${theme === 'dark' ? 'border-gray-800 bg-[#10182c]/80' : 'border-gray-300 bg-white shadow-sm'}`}>
-              <h2 className={`text-base font-bold uppercase tracking-wider ${theme === 'dark' ? 'text-slate-200' : 'text-slate-700'}`}>Study Totals</h2>
-              <div className="mt-4 space-y-3 text-sm">
-                <MetricLine label="Roadmap time" value={formatDuration(stats.totalSeconds)} />
-                <MetricLine label="Today" value={formatDuration(stats.todaySeconds)} />
-                <MetricLine label="This week" value={formatDuration(stats.weekSeconds)} />
-              </div>
-            </div>
-
-            {isAuthenticated && (
-            <div className={`rounded-2xl border p-5 transition-all duration-300 ${theme === 'dark' ? 'border-gray-800 bg-[#10182c]/80' : 'border-gray-300 bg-white shadow-sm'}`}>
-              <h2 className={`text-base font-bold uppercase tracking-wider ${theme === 'dark' ? 'text-slate-200' : 'text-slate-700'}`}>Recent Daily Logs</h2>
-              <div className="mt-4 space-y-3">
-                {dailyLogs.length === 0 ? (
-                  <p className="text-xs text-gray-500 dark:text-gray-400">No daily logs yet. Add one from a study page.</p>
-                ) : (
-                  dailyLogs.map((log) => (
-                    <div key={log._id} className={`rounded-xl border p-4 transition-all ${theme === 'dark' ? 'border-gray-800 bg-[#0d1426]' : 'border-gray-200 bg-gray-50'}`}>
-                      <div className="flex items-center justify-between gap-2 text-[10px] text-gray-500 font-mono">
-                        <span>{new Date(log.date).toLocaleDateString()}</span>
-                        {typeof log.confidenceScore === 'number' && <span className="text-purple-400">Confidence {log.confidenceScore}/10</span>}
-                      </div>
-                      <p className={`mt-2.5 text-xs leading-5 ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'}`}>{log.notes || log.practiceSummary || log.doubts || 'Learning log added.'}</p>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-            )}
-          </aside>
-        </div>
-      </div>
-    </div>
-  );
+export default function PlanDetail(){
+  const {id}=useParams<{id:string}>();
+  const {isAuthenticated,isLoading}=useAdmin();
+  if(isLoading)return <State kind="loading" title="Checking session"/>;
+  return <Roadmap key={id+'-'+isAuthenticated} id={id??''}/>;
+}
+function Roadmap({id}:{id:string}){
+  const {isAuthenticated}=useAdmin();
+  const load=useCallback(()=>readPlan(id,isAuthenticated),[id,isAuthenticated]);
+  const {data,loading,error,refresh}=useLearningRead(load);
+  const [query,setQuery]=useState('');
+  const [filter,setFilter]=useState<TaskFilter>('all');
+  const groups=data?groupTasks(data):[];
+  const tasks=groups.flatMap(g=>g.tasks);
+  const summary=completion(tasks);
+  const next=tasks.find(t=>t.status!=='completed');
+  return <div className="mx-auto max-w-6xl space-y-6">
+    <Link className="inline-flex min-h-11 items-center text-sm font-medium text-action-text" to="/learning">← All roadmaps</Link>
+    {loading&&!data&&<State kind="loading" title="Loading roadmap"/>}
+    {error&&<State kind="error" title="Unable to load roadmap" description={error} onRetry={()=>void refresh()}/>}
+    {data&&<>
+      <header className="grid gap-5 border-b border-line pb-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+        <div className="min-w-0"><div className="flex flex-wrap gap-2 text-xs text-ink-muted"><span className="capitalize">{data.plan.status}</span>{dateLabel(data.plan.targetEndDate)&&<span>· Target {dateLabel(data.plan.targetEndDate)}</span>}</div><h1 className="mt-2 break-words text-3xl font-semibold sm:text-4xl">{data.plan.title}</h1>{data.plan.description&&<p className="mt-3 leading-7 text-ink-muted">{plainLearningText(data.plan.description)}</p>}{data.plan.goals?.length?<details className="mt-4 text-sm"><summary className="cursor-pointer font-medium text-action-text">Learning goals ({data.plan.goals.length})</summary><ul className="mt-2 list-disc space-y-1 pl-5 text-ink-muted">{data.plan.goals.map((g,i)=><li key={i}>{plainLearningText(g)}</li>)}</ul></details>:null}</div>
+        <div className={panel+' space-y-4 p-4'}><Progress {...summary} label="Roadmap completion"/><p className="text-xs text-ink-muted">Time studied: <strong className="text-ink">{duration(tasks.reduce((n,t)=>n+(t.totalTimeSpent||0),0))}</strong></p>{next?<Link to={'/task/'+next._id} className="button-primary w-full text-sm">Continue: {next.title}</Link>:<p className="text-sm text-ink-muted">{tasks.length?'All topics completed.':'No topics yet.'}</p>}</div>
+      </header>
+      <div className="flex flex-wrap items-end gap-3"><label className="min-w-0 flex-1 text-sm font-medium">Find a topic<input type="search" className={field+' mt-1'} value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search topics"/></label><label className="w-full text-sm font-medium sm:w-44">Progress<select className={field+' mt-1'} value={filter} onChange={e=>setFilter(e.target.value as TaskFilter)}><option value="all">All topics</option><option value="open">Not completed</option><option value="completed">Completed</option></select></label></div>
+      <p role="status" className="text-sm text-ink-muted">{filterTasks(tasks,query,filter).length} topics shown</p>
+      {groups.map(({phase,tasks})=>{const shown=filterTasks(tasks,query,filter);if(!shown.length&&(query||filter!=='all'))return null;const progress=completion(tasks);return <section key={phase?._id??'unassigned'} className={panel+' overflow-hidden'}><header className="border-b border-line bg-surface-raised p-4 sm:flex sm:items-center sm:justify-between sm:gap-4"><div className="min-w-0"><h2 className="break-words font-semibold">{phase?phase.title:'Unassigned topics'}</h2>{phase?.description&&<p className="mt-1 text-sm text-ink-muted">{plainLearningText(phase.description)}</p>}</div><span className="mt-2 block shrink-0 font-mono text-xs text-ink-muted sm:mt-0">{progress.completed}/{progress.total} done</span></header>{shown.map(t=><TaskRow key={t._id} task={t}/>)}{shown.length===0&&<p className="p-4 text-sm text-ink-muted">No topics in this phase.</p>}</section>;})}
+      {!filterTasks(tasks,query,filter).length&&<State kind="empty" title={tasks.length?'No matching topics':'No topics yet'}/>}
+      <StudyTotals id={id}/>
+      {isAuthenticated&&<RecentLogs id={id}/>}
+    </>}
+  </div>;
+}
+function RecentLogs({id}:{id:string}){
+  const load=useCallback(async()=>{const r=await learningApi.getDailyLogs(id,8);if('error'in r)throw Error(r.error);return r.data;},[id]);
+  const {data,loading,error,refresh}=useLearningRead(load,false);
+  return <section className={panel+' space-y-3 p-4'}><h2 className="font-semibold">Recent private study logs</h2>{loading&&!data?<State kind="loading" title="Loading logs"/>:error?<State kind="error" title="Unable to load logs" description={error} onRetry={()=>void refresh()}/>:data?.length?data.map(log=><article key={log._id} className="border-t border-line pt-3"><p className="text-xs text-ink-muted">{dateLabel(log.date)}</p><p className="mt-1 whitespace-pre-wrap break-words text-sm">{plainLearningText(log.notes||log.practiceSummary||log.lessonSummary||log.doubts)}</p></article>):<p className="text-sm text-ink-muted">No logs yet.</p>}</section>;
 }
 
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border border-slate-200 dark:border-gray-700/40 bg-slate-50 dark:bg-gray-900/20 p-3">
-      <div className="text-[10px] uppercase tracking-wider text-gray-500 font-bold">{label}</div>
-      <div className="mt-1 text-lg font-semibold">{value}</div>
-    </div>
-  );
-}
-
-function MetricLine({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center justify-between">
-      <span className="text-gray-500">{label}</span>
-      <span className="font-semibold">{value}</span>
-    </div>
-  );
+function StudyTotals({id}:{id:string}){
+  const load=useCallback(async()=>{const [daily,weekly,plan]=await Promise.all([timeApi.getDailyStats(),timeApi.getWeeklyStats(),timeApi.getPlanStats(id)]);return {today:'data'in daily?daily.data.totalSeconds:null,week:'data'in weekly?weekly.data.totalSeconds:null,plan:'data'in plan?plan.data.totalSeconds:null};},[id]);
+  const {data,loading,error,refresh}=useLearningRead(load,false);
+  return <section className={panel+' p-4'}><h2 className="font-semibold">Study time</h2>{loading&&!data?<p role="status" className="mt-2 text-sm text-ink-muted">Loading study time…</p>:error?<State kind="error" title="Study time unavailable" description={error} onRetry={()=>void refresh()}/>:data&&<div className="mt-3 grid grid-cols-3 gap-2 text-sm">{([{label:'Today',value:data.today},{label:'This week',value:data.week},{label:'Roadmap',value:data.plan}]).map(m=><div key={m.label}><p className="text-xs text-ink-muted">{m.label}</p><p className="mt-1 font-mono">{m.value===null?'Unavailable':duration(m.value)}</p></div>)}</div>}</section>;
 }
