@@ -1,16 +1,16 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { Button } from '../Button';
+import { State } from '../ui/State';
 import { LoadingSpinner } from '../LoadingSpinner';
-import { useTheme } from '../../context/ThemeContext';
 import { useExperiences } from '../../hooks/useExperiences';
 import { Experience } from '../../types';
 
 export function ExperiencesTab() {
-  const { theme } = useTheme();
   const {
     experiences,
     loading,
+    error,
     submitLoading,
     fetchExperiences,
     createExperience,
@@ -71,11 +71,12 @@ export function ExperiencesTab() {
 
   return (
     <div className="space-y-6">
+      {error && <State kind="error" title={error} onRetry={fetchExperiences} />}
       {loading ? (
-        <div className="flex items-center justify-center min-h-[400px]">
+        <div role="status" className="flex items-center justify-center min-h-[160px]">
           <div className="flex flex-col items-center space-y-4">
             <LoadingSpinner size="lg" />
-            <p className="text-blue-400">Loading experiences...</p>
+            <p className="text-action-text">Loading experiences...</p>
           </div>
         </div>
       ) : (
@@ -84,57 +85,57 @@ export function ExperiencesTab() {
             ref={formRef}
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className={`${theme === 'dark' ? 'bg-gray-900/50' : 'bg-white/50'} p-6 rounded-lg border border-blue-500/30`}
+            className={`bg-surface p-4 sm:p-6 rounded-xl border border-line`}
           >
-            <h2 className="text-xl font-bold text-blue-400 mb-6">
+            <h2 className="text-lg font-semibold text-ink mb-6">
               {editingExperience ? 'Edit Experience' : 'Add New Experience'}
             </h2>
             
             <form onSubmit={editingExperience ? handleEditExperience : handleCreateExperience} className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <label className={`block text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} mb-1`}>Company</label>
-                  <input
+                  <label htmlFor="experiencestab-field-1" className={`block text-sm font-medium text-ink mb-1`}>Company</label>
+                  <input id="experiencestab-field-1"
                     type="text"
                     value={editingExperience?.company || newExperience.company}
                     onChange={e => editingExperience
                       ? setEditingExperience({...editingExperience, company: e.target.value})
                       : setNewExperience({...newExperience, company: e.target.value})}
-                    className={`w-full p-3 ${theme === 'dark' ? 'bg-black/50 text-gray-300' : 'bg-white text-gray-900'} border border-blue-500/30 rounded-lg focus:border-blue-400 focus:ring-1 focus:ring-blue-400`}
+                    className={`w-full p-3 bg-canvas text-ink border border-line-strong rounded-lg focus:border-action`}
                     required
                   />
                 </div>
 
                 <div>
-                  <label className={`block text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} mb-1`}>Role</label>
-                  <input
+                  <label htmlFor="experiencestab-field-2" className={`block text-sm font-medium text-ink mb-1`}>Role</label>
+                  <input id="experiencestab-field-2"
                     type="text"
                     value={editingExperience?.role || newExperience.role}
                     onChange={e => editingExperience
                       ? setEditingExperience({...editingExperience, role: e.target.value})
                       : setNewExperience({...newExperience, role: e.target.value})}
-                    className={`w-full p-3 ${theme === 'dark' ? 'bg-black/50 text-gray-300' : 'bg-white text-gray-900'} border border-blue-500/30 rounded-lg focus:border-blue-400 focus:ring-1 focus:ring-blue-400`}
+                    className={`w-full p-3 bg-canvas text-ink border border-line-strong rounded-lg focus:border-action`}
                     required
                   />
                 </div>
               </div>
 
               <div>
-                <label className={`block text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} mb-1`}>Description</label>
-                <textarea
+                <label htmlFor="experiencestab-field-3" className={`block text-sm font-medium text-ink mb-1`}>Description</label>
+                <textarea id="experiencestab-field-3"
                   value={editingExperience?.description || newExperience.description}
                   onChange={e => editingExperience
                     ? setEditingExperience({...editingExperience, description: e.target.value})
                     : setNewExperience({...newExperience, description: e.target.value})}
-                  className={`w-full p-3 ${theme === 'dark' ? 'bg-black/50 text-gray-300' : 'bg-white text-gray-900'} border border-blue-500/30 rounded-lg focus:border-blue-400 focus:ring-1 focus:ring-blue-400`}
+                  className={`w-full p-3 bg-canvas text-ink border border-line-strong rounded-lg focus:border-action`}
                   rows={3}
                   required
                 />
               </div>
 
               <div>
-                <label className={`block text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} mb-1`}>Technologies</label>
-                <input
+                <label htmlFor="experiencestab-field-4" className={`block text-sm font-medium text-ink mb-1`}>Technologies</label>
+                <input id="experiencestab-field-4"
                   type="text"
                   value={(editingExperience?.technologies || newExperience.technologies || []).join(', ')}
                   onChange={e => {
@@ -144,13 +145,13 @@ export function ExperiencesTab() {
                       : setNewExperience({...newExperience, technologies});
                   }}
                   placeholder="Enter technologies separated by commas"
-                  className={`w-full p-3 ${theme === 'dark' ? 'bg-black/50 text-gray-300' : 'bg-white text-gray-900'} border border-blue-500/30 rounded-lg focus:border-blue-400 focus:ring-1 focus:ring-blue-400`}
+                  className={`w-full p-3 bg-canvas text-ink border border-line-strong rounded-lg focus:border-action`}
                 />
               </div>
 
               <div>
-                <label className={`block text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} mb-1`}>Responsibilities</label>
-                <textarea
+                <label htmlFor="experiencestab-field-5" className={`block text-sm font-medium text-ink mb-1`}>Responsibilities</label>
+                <textarea id="experiencestab-field-5"
                   value={(editingExperience?.responsibilities || newExperience.responsibilities || []).join('\n')}
                   onChange={e => {
                     const responsibilities = e.target.value.split('\n').map(r => r.trim()).filter(Boolean);
@@ -159,15 +160,15 @@ export function ExperiencesTab() {
                       : setNewExperience({...newExperience, responsibilities});
                   }}
                   placeholder="Enter responsibilities (one per line)"
-                  className={`w-full p-3 ${theme === 'dark' ? 'bg-black/50 text-gray-300' : 'bg-white text-gray-900'} border border-blue-500/30 rounded-lg focus:border-blue-400 focus:ring-1 focus:ring-blue-400`}
+                  className={`w-full p-3 bg-canvas text-ink border border-line-strong rounded-lg focus:border-action`}
                   rows={4}
                 />
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <label className={`block text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} mb-1`}>Start Date</label>
-                  <input
+                  <label htmlFor="experiencestab-field-6" className={`block text-sm font-medium text-ink mb-1`}>Start Date</label>
+                  <input id="experiencestab-field-6"
                     type="date"
                     value={editingExperience?.startDateStr || newExperience.startDateStr || ''}
                     onInput={e => {
@@ -183,14 +184,14 @@ export function ExperiencesTab() {
                         ? setEditingExperience({...editingExperience, startDate: value ? new Date(value) : undefined, startDateStr: value})
                         : setNewExperience({...newExperience, startDate: value ? new Date(value) : undefined, startDateStr: value});
                     }}
-                    className={`w-full p-3 ${theme === 'dark' ? 'bg-black/50 text-gray-300' : 'bg-white text-gray-900'} border border-blue-500/30 rounded-lg focus:border-blue-400 focus:ring-1 focus:ring-blue-400`}
+                    className={`w-full p-3 bg-canvas text-ink border border-line-strong rounded-lg focus:border-action`}
                     required
                   />
                 </div>
 
                 <div>
-                  <label className={`block text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} mb-1`}>End Date</label>
-                  <input
+                  <label htmlFor="experiencestab-field-7" className={`block text-sm font-medium text-ink mb-1`}>End Date</label>
+                  <input id="experiencestab-field-7"
                     type="date"
                     value={editingExperience?.endDateStr || newExperience.endDateStr || ''}
                     onInput={e => {
@@ -206,14 +207,14 @@ export function ExperiencesTab() {
                         ? setEditingExperience({...editingExperience, endDate: value ? new Date(value) : undefined, endDateStr: value})
                         : setNewExperience({...newExperience, endDate: value ? new Date(value) : undefined, endDateStr: value});
                     }}
-                    className={`w-full p-3 ${theme === 'dark' ? 'bg-black/50 text-gray-300' : 'bg-white text-gray-900'} border border-blue-500/30 rounded-lg focus:border-blue-400 focus:ring-1 focus:ring-blue-400`}
+                    className={`w-full p-3 bg-canvas text-ink border border-line-strong rounded-lg focus:border-action`}
                     disabled={editingExperience?.isCurrentRole || newExperience.isCurrentRole}
                   />
                 </div>
               </div>
 
               <div className="flex items-center space-x-2">
-                <input
+                <input id="experiencestab-check-8"
                   type="checkbox"
                   checked={editingExperience?.isCurrentRole || newExperience.isCurrentRole}
                   onChange={e => {
@@ -222,12 +223,12 @@ export function ExperiencesTab() {
                       ? setEditingExperience({...editingExperience, isCurrentRole})
                       : setNewExperience({...newExperience, isCurrentRole});
                   }}
-                  className="h-4 w-4 text-blue-500 border-blue-500/30 rounded"
+                  className="h-5 w-5 accent-action border-line rounded"
                 />
-                <label className={`text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'}`}>Current Role</label>
+                <label htmlFor="experiencestab-check-8" className={`text-sm font-medium text-ink`}>Current Role</label>
               </div>
 
-              <div className="flex gap-4">
+              <div className="flex flex-wrap gap-4">
                 <Button
                   type="submit"
                   isLoading={submitLoading}
@@ -237,7 +238,7 @@ export function ExperiencesTab() {
                 </Button>
                 {editingExperience && (
                   <Button
-                    variant="secondary"
+                    type="button" variant="secondary"
                     onClick={() => setEditingExperience(null)}
                   >
                     Cancel
@@ -248,6 +249,7 @@ export function ExperiencesTab() {
           </motion.div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {!loading && !error && experiences.length === 0 && <State kind="empty" title="No experiences yet" />}
             {experiences.map((experience) => (
               <motion.div
                 key={experience._id}
@@ -255,31 +257,30 @@ export function ExperiencesTab() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -20 }}
-                className={`relative group ${theme === 'dark' ? 'bg-gray-900/50' : 'bg-white/50'} p-6 rounded-lg border border-blue-500/30 hover:border-blue-400 transition-all duration-300 hover:shadow-lg hover:shadow-blue-500/10`}
+                className={`relative group bg-surface p-4 sm:p-6 rounded-xl border border-line motion-safe:transition-colors hover:border-line-strong`}
               >
-                <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-cyan-500/5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
                 <div className="relative">
-                  <div className="flex items-start justify-between mb-4">
+                  <div className="flex flex-wrap items-start justify-between gap-2 mb-4">
                     <div>
-                      <h3 className={`font-bold ${theme === 'dark' ? 'text-blue-400' : 'text-blue-600'} text-lg`}>
+                      <h3 className={`font-semibold text-ink text-lg`}>
                         {experience.company}
                       </h3>
-                      <p className={`text-sm ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'} mt-1`}>
+                      <p className={`text-sm text-ink-muted mt-1`}>
                         {experience.role}
                       </p>
                     </div>
-                    <span className={`text-lg ${theme === 'dark' ? 'text-blue-400' : 'text-blue-600'} font-semibold`}>
+                    <span className={`text-lg text-ink font-semibold`}>
                       {experience.isCurrentRole ? 'Current' : 'Past'}
                     </span>
                   </div>
 
                   <div className="mt-4">
-                    <h4 className="text-sm font-semibold text-gray-400 mb-2">Technologies:</h4>
+                    <h4 className="text-sm font-semibold text-ink-muted mb-2">Technologies:</h4>
                     <div className="flex flex-wrap gap-2">
                       {experience.technologies.map((tech, index) => (
                         <span
                           key={index}
-                          className="px-2 py-1 text-xs rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/30"
+                          className="px-2 py-1 text-xs rounded-full bg-surface-raised text-action-text border border-line"
                         >
                           {tech}
                         </span>
@@ -288,15 +289,15 @@ export function ExperiencesTab() {
                   </div>
 
                   <div className="mt-4">
-                    <h4 className="text-sm font-semibold text-gray-400 mb-2">Responsibilities:</h4>
+                    <h4 className="text-sm font-semibold text-ink-muted mb-2">Responsibilities:</h4>
                     <ul className="list-disc list-inside space-y-1">
                       {experience.responsibilities.map((responsibility, index) => (
-                        <li key={index} className="text-sm text-gray-300">{responsibility}</li>
+                        <li key={index} className="text-sm text-ink">{responsibility}</li>
                       ))}
                     </ul>
                   </div>
 
-                  <div className="mt-4 text-sm text-gray-400">
+                  <div className="mt-4 text-sm text-ink-muted">
                     <p>Started: {experience.startDate ? new Date(experience.startDate).toLocaleDateString('en-US', { 
                       year: 'numeric', 
                       month: 'long', 
@@ -311,9 +312,9 @@ export function ExperiencesTab() {
                     )}
                   </div>
 
-                  <div className="mt-4 flex space-x-4 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="mt-4 flex space-x-4 ">
                     <Button
-                      variant="secondary"
+                      type="button" variant="secondary"
                       onClick={() => {
                         setEditingExperience(experience);
                         setTimeout(() => {

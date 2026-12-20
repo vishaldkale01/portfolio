@@ -40,10 +40,10 @@ export function PublicationFeedback() {
   }, []);
   if (!snapshotEnabled || !savedRevision) return null;
   const published = !!status && status.published_revision >= savedRevision;
-  return <div role="status" aria-live="polite" className="flex flex-wrap items-center gap-2 px-4 py-2 text-sm border-b border-gray-400/20">
-    <span className="font-semibold">Saved</span>
+  return <div role="status" aria-live="polite" className="flex flex-wrap items-center gap-2 px-4 py-3 sm:px-6 text-sm border-b border-line bg-surface">
+    <span className="rounded-full border border-status-success px-2 py-0.5 font-semibold text-status-success">Saved</span>
     <span aria-hidden="true">·</span>
-    <span>{published ? 'Published' : status?.last_error ? 'Publishing delayed. Retrying on next save.' : unavailable ? 'Publication status unavailable' : 'Publishing…'}</span>
-    <span className="text-xs opacity-75">Revision {savedRevision}</span>
+    <span className={published ? "font-semibold text-status-success" : "text-ink-muted"}>{published ? 'Published' : status?.last_error ? 'Publishing delayed. Retrying on next save.' : unavailable ? 'Publication status unavailable' : 'Publishing…'}</span>
+    <span className="text-xs text-ink-muted font-mono">Revision {savedRevision}</span>
   </div>;
 }

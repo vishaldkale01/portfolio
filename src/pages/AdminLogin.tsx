@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
 import { useAdmin } from '../context/AdminContext';
-import { useTheme } from '../context/ThemeContext';
 import { Button } from '../components/Button';
 
 export function AdminLogin() {
@@ -14,7 +13,6 @@ export function AdminLogin() {
   const [isLoading, setIsLoading] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
 
-  const { theme } = useTheme();
   const { login, sendOTP, verifyOTP, isAuthenticated } = useAdmin();
   const navigate = useNavigate();
 
@@ -78,33 +76,33 @@ export function AdminLogin() {
   };
 
   return (
-    <div className="min-h-screen neural-bg flex items-center justify-center p-4">
+    <MotionConfig reducedMotion="user"><div className="min-h-[calc(100dvh-4rem)] bg-canvas flex items-center justify-center px-4 py-10">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         className="w-full max-w-md"
       >
-        <div className="tech-card p-8">
-          <h2 className="text-2xl font-bold text-primary mb-6 text-center">
-            Admin Login
-          </h2>
+        <div className="rounded-xl border border-line bg-surface p-5 sm:p-8">
+          <h1 className="text-2xl font-semibold tracking-tight text-ink mb-6">
+            Admin login
+          </h1>
 
           {/* Tabs */}
-          <div className="flex mb-6 bg-gray-100 dark:bg-gray-800/70 p-1 rounded-lg border border-gray-200 dark:border-gray-700">
+          <div className="flex mb-6 bg-canvas p-1 rounded-lg border border-line">
             <button
-              onClick={() => setActiveTab('password')}
-              className={`flex-1 py-2 text-sm font-medium rounded-md transition-all duration-200 ${activeTab === 'password'
-                ? 'bg-gradient-to-r from-primary to-secondary text-white shadow-sm'
-                : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
+              type="button" aria-pressed={activeTab === 'password'} onClick={() => setActiveTab('password')}
+              className={`flex-1 min-h-[44px] px-2 py-2 text-sm font-medium rounded-md transition-all duration-200 ${activeTab === 'password'
+                ? 'bg-surface-raised text-action-text underline underline-offset-4'
+                : 'text-ink-muted hover:text-ink'
                 }`}
             >
               Password Login
             </button>
             <button
-              onClick={() => setActiveTab('otp')}
-              className={`flex-1 py-2 text-sm font-medium rounded-md transition-all duration-200 ${activeTab === 'otp'
-                ? 'bg-gradient-to-r from-primary to-secondary text-white shadow-sm'
-                : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
+              type="button" aria-pressed={activeTab === 'otp'} onClick={() => setActiveTab('otp')}
+              className={`flex-1 min-h-[44px] px-2 py-2 text-sm font-medium rounded-md transition-all duration-200 ${activeTab === 'otp'
+                ? 'bg-surface-raised text-action-text underline underline-offset-4'
+                : 'text-ink-muted hover:text-ink'
                 }`}
             >
               OTP Login
@@ -117,7 +115,7 @@ export function AdminLogin() {
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
-                className="mb-4 bg-red-500/10 border border-red-500/30 text-red-400 p-4 rounded-lg text-sm"
+                className="mb-4 bg-surface border border-status-danger text-status-danger p-4 rounded-lg text-sm"
                 role="alert"
                 aria-live="assertive"
               >
@@ -137,28 +135,28 @@ export function AdminLogin() {
                 className="space-y-6"
               >
                 <div>
-                  <label htmlFor="admin-email-password" className={`block text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
+                  <label htmlFor="admin-email-password" className={`block text-sm font-medium text-ink mb-1`}>
                     Email
                   </label>
                   <input
-                    id="admin-email-password"
+                    id="admin-email-password" autoComplete="username"
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className={`w-full p-3 ${theme === 'dark' ? 'bg-black/50 text-gray-300' : 'bg-white text-gray-900'} border border-gray-300 dark:border-gray-700 rounded-lg focus:border-primary focus:ring-2 focus:ring-primary/20`}
+                    className={`w-full p-3 bg-canvas text-ink border border-line-strong rounded-lg focus:border-action`}
                     required
                   />
                 </div>
                 <div>
-                  <label htmlFor="admin-password" className={`block text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
+                  <label htmlFor="admin-password" className={`block text-sm font-medium text-ink mb-1`}>
                     Password
                   </label>
                   <input
-                    id="admin-password"
+                    id="admin-password" autoComplete="current-password"
                     type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className={`w-full p-3 ${theme === 'dark' ? 'bg-black/50 text-gray-300' : 'bg-white text-gray-900'} border border-gray-300 dark:border-gray-700 rounded-lg focus:border-primary focus:ring-2 focus:ring-primary/20`}
+                    className={`w-full p-3 bg-canvas text-ink border border-line-strong rounded-lg focus:border-action`}
                     required
                   />
                 </div>
@@ -181,15 +179,15 @@ export function AdminLogin() {
                 className="space-y-6"
               >
                 <div>
-                  <label htmlFor="admin-email-otp" className={`block text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
+                  <label htmlFor="admin-email-otp" className={`block text-sm font-medium text-ink mb-1`}>
                     Email
                   </label>
                   <input
-                    id="admin-email-otp"
+                    id="admin-email-otp" autoComplete="email"
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className={`w-full p-3 ${theme === 'dark' ? 'bg-black/50 text-gray-300' : 'bg-white text-gray-900'} border border-gray-300 dark:border-gray-700 rounded-lg focus:border-primary focus:ring-2 focus:ring-primary/20`}
+                    className={`w-full p-3 bg-canvas text-ink border border-line-strong rounded-lg focus:border-action`}
                     required
                     disabled={otpSent}
                   />
@@ -200,18 +198,18 @@ export function AdminLogin() {
                     initial={{ opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: 'auto' }}
                   >
-                    <label htmlFor="admin-otp" className={`block text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
+                    <label htmlFor="admin-otp" className={`block text-sm font-medium text-ink mb-1`}>
                       Enter OTP
                     </label>
-                    <p className={`text-xs ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'} mb-3`}>
+                    <p className={`text-xs text-ink mb-3`}>
                       We've sent a 6-digit code to {email}
                     </p>
                     <input
-                      id="admin-otp"
+                      id="admin-otp" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}"
                       type="text"
                       value={otp}
                       onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                      className={`w-full p-3 ${theme === 'dark' ? 'bg-black/50 text-gray-300' : 'bg-white text-gray-900'} border border-gray-300 dark:border-gray-700 rounded-lg focus:border-primary focus:ring-2 focus:ring-primary/20 tracking-[0.5em] text-center font-mono text-lg`}
+                      className={`w-full p-3 bg-canvas text-ink border border-line-strong rounded-lg focus:border-action tracking-[0.5em] text-center font-mono text-lg`}
                       required
                       placeholder="000000"
                       autoFocus
@@ -242,7 +240,7 @@ export function AdminLogin() {
                     <button
                       type="button"
                       onClick={() => setOtpSent(false)}
-                      className="text-sm text-primary hover:text-secondary"
+                      className="text-sm text-action-text hover:underline"
                     >
                       Change Email / Resend
                     </button>
@@ -253,6 +251,6 @@ export function AdminLogin() {
           </AnimatePresence>
         </div>
       </motion.div>
-    </div>
+    </div></MotionConfig>
   );
 }

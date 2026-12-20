@@ -1,15 +1,15 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Button } from '../Button';
+import { State } from '../ui/State';
 import { LoadingSpinner } from '../LoadingSpinner';
-import { useTheme } from '../../context/ThemeContext';
 import { useContacts } from '../../hooks/useContacts';
 
 export function ContactsTab() {
-  const { theme } = useTheme();
   const {
     contacts,
     loading,
+    error,
     submitLoading,
     fetchContacts,
     replyToContact,
@@ -31,42 +31,43 @@ export function ContactsTab() {
 
   return (
     <div className="space-y-6">
+      {error && <State kind="error" title={error} onRetry={fetchContacts} />}
       {loading ? (
-        <div className="flex items-center justify-center min-h-[400px]">
+        <div role="status" className="flex items-center justify-center min-h-[160px]">
           <div className="flex flex-col items-center space-y-4">
             <LoadingSpinner size="lg" />
-            <p className="text-blue-400">Loading contacts...</p>
+            <p className="text-action-text">Loading contacts...</p>
           </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-6">
-          {contacts.map((contact) => (
+          {!loading && !error && contacts.length === 0 && <State kind="empty" title="No contacts yet" />}
+            {contacts.map((contact) => (
             <motion.div
               key={contact.email}
               layout
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
-              className={`relative group ${theme === 'dark' ? 'bg-gray-900/50' : 'bg-white/50'} p-6 rounded-lg border border-blue-500/30 hover:border-blue-400 transition-all duration-300 hover:shadow-lg hover:shadow-blue-500/10`}
+              className={`relative group bg-surface p-4 sm:p-6 rounded-xl border border-line motion-safe:transition-colors hover:border-line-strong`}
             >
-              <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-cyan-500/5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
               <div className="relative">
-                <div className="flex justify-between items-start mb-4">
+                <div className="flex flex-wrap justify-between items-start gap-2 mb-4">
                   <div>
-                    <h3 className={`font-bold ${theme === 'dark' ? 'text-blue-400' : 'text-blue-600'} text-lg`}>
+                    <h3 className={`font-semibold text-ink text-lg`}>
                       {contact.name}
                     </h3>
                     <a 
                       href={`mailto:${contact.email}`} 
-                      className="text-gray-400 hover:text-blue-400 transition-colors"
+                      className="break-all text-ink-muted hover:text-action-text transition-colors"
                     >
                       {contact.email}
                     </a>
                     <div className="mt-2">
                       <span className={`inline-block px-2 py-1 text-xs rounded-full ${
                         contact.hasUnreplied
-                          ? 'bg-yellow-500/10 text-yellow-400 border-yellow-500/30'
-                          : 'bg-green-500/10 text-green-400 border-green-500/30'
+                          ? 'bg-surface text-status-warning border-status-warning'
+                          : 'bg-surface text-status-success border-status-success'
                       } border`}>
                         {contact.totalMessages} message{contact.totalMessages !== 1 ? 's' : ''} • {contact.hasUnreplied ? 'Has unreplied' : 'All replied'}
                       </span>
@@ -75,9 +76,9 @@ export function ContactsTab() {
                 </div>
 
                 {contact.messages.map((msg) => (
-                  <div key={msg._id} className="mt-4 p-4 rounded-lg border border-blue-500/10 bg-blue-500/5">
-                    <div className="flex justify-between items-start mb-2">
-                      <p className="text-sm text-gray-500">
+                  <div key={msg._id} className="mt-4 p-4 rounded-lg border border-line bg-surface-raised">
+                    <div className="flex flex-wrap justify-between items-start gap-2 mb-2">
+                      <p className="text-sm text-ink-muted">
                         {new Date(msg.createdAt).toLocaleDateString('en-US', {
                           year: 'numeric',
                           month: 'long',
@@ -88,25 +89,25 @@ export function ContactsTab() {
                       </p>
                       <span className={`px-2 py-1 text-xs rounded-full ${
                         msg.status === 'pending'
-                          ? 'bg-yellow-500/10 text-yellow-400 border-yellow-500/30'
-                          : 'bg-green-500/10 text-green-400 border-green-500/30'
+                          ? 'bg-surface text-status-warning border-status-warning'
+                          : 'bg-surface text-status-success border-status-success'
                       } border`}>
                         {msg.status.charAt(0).toUpperCase() + msg.status.slice(1)}
                       </span>
                     </div>
-                    <p className={`${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} whitespace-pre-wrap`}>
+                    <p className={`text-ink whitespace-pre-wrap break-words`}>
                       {msg.message}
                     </p>
 
                     {msg.reply && msg.replyDate && (
-                      <div className="mt-4 p-4 rounded-lg border border-blue-500/20 bg-blue-500/5">
-                        <h4 className={`text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} mb-2`}>
+                      <div className="mt-4 p-4 rounded-lg border border-line bg-surface-raised">
+                        <h4 className={`text-sm font-medium text-ink mb-2`}>
                           Your Reply:
                         </h4>
-                        <p className={`${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'} whitespace-pre-wrap`}>
+                        <p className={`text-ink whitespace-pre-wrap break-words`}>
                           {msg.reply}
                         </p>
-                        <p className="text-sm text-gray-500 mt-2">
+                        <p className="text-sm text-ink-muted mt-2">
                           Replied on: {new Date(msg.replyDate).toLocaleDateString('en-US', {
                             year: 'numeric',
                             month: 'long',
@@ -121,7 +122,7 @@ export function ContactsTab() {
                     <div className="mt-4 flex gap-3">
                       {msg.status === 'pending' && (
                         <Button
-                          variant="secondary"
+                          type="button" variant="secondary"
                           onClick={() => {
                             const el = document.getElementById(`reply-${msg._id}`) as HTMLTextAreaElement;
                             if (el) el.focus();
@@ -156,14 +157,14 @@ export function ContactsTab() {
                         <div>
                           <label 
                             htmlFor={`reply-${msg._id}`} 
-                            className={`block text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} mb-1`}
+                            className={`block text-sm font-medium text-ink mb-1`}
                           >
                             Write a Reply
                           </label>
                           <textarea
                             id={`reply-${msg._id}`}
                             name="reply"
-                            className={`w-full p-3 ${theme === 'dark' ? 'bg-black/50 text-gray-300' : 'bg-white text-gray-900'} border border-blue-500/30 rounded-lg focus:border-blue-400 focus:ring-1 focus:ring-blue-400`}
+                            className={`w-full p-3 bg-canvas text-ink border border-line-strong rounded-lg focus:border-action`}
                             rows={4}
                             required
                             placeholder="Type your reply here..."

@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
-import { useTheme } from '../context/ThemeContext';
 import { Button } from './Button';
 import { api } from '../utils/api';
 
@@ -11,7 +10,6 @@ interface AdminSettingsData {
 }
 
 export function AdminSettings() {
-  const { theme } = useTheme();
   const [adminData, setAdminData] = useState<AdminSettingsData>({
     email: '',
     username: '',
@@ -36,7 +34,7 @@ export function AdminSettings() {
   const fetchAdminSettings = useCallback(async () => {
     try {
       const response = await api.get<{ email: string; username: string; loginType: 'password' | 'otp' }>('/admin/settings');
-      if (!response.error && response.data) {
+      if ('data' in response && response.data) {
         setAdminData(response.data);
         setSelectedLoginType(response.data.loginType);
         setEmailData((prev) => ({ ...prev, email: response.data.email }));
@@ -58,7 +56,7 @@ export function AdminSettings() {
 
     try {
       const response = await api.put<{ message: string }>('/admin/update-email', emailData);
-      if (response.error) {
+      if ('error' in response) {
         setEmailError(response.error);
       } else {
         setEmailSuccess('Email updated successfully!');
@@ -95,7 +93,7 @@ export function AdminSettings() {
         newPassword: passwordData.newPassword
       });
       
-      if (response.error) {
+      if ('error' in response) {
         setPasswordError(response.error);
       } else {
         setPasswordSuccess('Password updated successfully!');
@@ -122,7 +120,7 @@ export function AdminSettings() {
         loginType: selectedLoginType
       });
       
-      if (response.error) {
+      if ('error' in response) {
         setLoginTypeError(response.error);
       } else {
         setLoginTypeSuccess('Login type updated successfully!');
@@ -143,41 +141,41 @@ export function AdminSettings() {
     <div className="space-y-6">
       {/* Update Email */}
       <div>
-        <h3 className={`text-lg font-semibold ${theme === 'dark' ? 'text-gray-200' : 'text-gray-800'} mb-3`}>
+        <h3 className={`text-lg font-semibold text-ink mb-3`}>
           Update Email
         </h3>
         {emailError && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-red-500/10 border border-red-500/30 text-red-400 p-3 rounded-lg mb-3 text-sm">
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} role="alert" className="bg-surface border border-status-danger text-status-danger p-3 rounded-lg mb-3 text-sm">
             {emailError}
           </motion.div>
         )}
         {emailSuccess && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-green-500/10 border border-green-500/30 text-green-400 p-3 rounded-lg mb-3 text-sm">
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} role="status" className="bg-surface border border-status-success text-status-success p-3 rounded-lg mb-3 text-sm">
             {emailSuccess}
           </motion.div>
         )}
         <form onSubmit={handleUpdateEmail} className="space-y-3">
           <div>
-            <label className={`block text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
+            <label htmlFor="adminsettings-field-1" className={`block text-sm font-medium text-ink mb-1`}>
               New Email
             </label>
-            <input
+            <input id="adminsettings-field-1"
               type="email"
               value={emailData.email}
               onChange={(e) => setEmailData({ ...emailData, email: e.target.value })}
-              className={`w-full p-3 ${theme === 'dark' ? 'bg-black/50 text-gray-300' : 'bg-white text-gray-900'} border border-blue-500/30 rounded-lg focus:border-blue-400 focus:ring-1 focus:ring-blue-400`}
+              className={`w-full p-3 bg-canvas text-ink border border-line-strong rounded-lg focus:border-action`}
               required
             />
           </div>
           <div>
-            <label className={`block text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
+            <label htmlFor="adminsettings-field-2" className={`block text-sm font-medium text-ink mb-1`}>
               Current Password (for verification)
             </label>
-            <input
+            <input id="adminsettings-field-2"
               type="password"
               value={emailData.password}
               onChange={(e) => setEmailData({ ...emailData, password: e.target.value })}
-              className={`w-full p-3 ${theme === 'dark' ? 'bg-black/50 text-gray-300' : 'bg-white text-gray-900'} border border-blue-500/30 rounded-lg focus:border-blue-400 focus:ring-1 focus:ring-blue-400`}
+              className={`w-full p-3 bg-canvas text-ink border border-line-strong rounded-lg focus:border-action`}
               required
             />
           </div>
@@ -189,54 +187,54 @@ export function AdminSettings() {
 
       {/* Update Password */}
       <div>
-        <h3 className={`text-lg font-semibold ${theme === 'dark' ? 'text-gray-200' : 'text-gray-800'} mb-3`}>
+        <h3 className={`text-lg font-semibold text-ink mb-3`}>
           Update Password
         </h3>
         {passwordError && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-red-500/10 border border-red-500/30 text-red-400 p-3 rounded-lg mb-3 text-sm">
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} role="alert" className="bg-surface border border-status-danger text-status-danger p-3 rounded-lg mb-3 text-sm">
             {passwordError}
           </motion.div>
         )}
         {passwordSuccess && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-green-500/10 border border-green-500/30 text-green-400 p-3 rounded-lg mb-3 text-sm">
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} role="status" className="bg-surface border border-status-success text-status-success p-3 rounded-lg mb-3 text-sm">
             {passwordSuccess}
           </motion.div>
         )}
         <form onSubmit={handleUpdatePassword} className="space-y-3">
           <div>
-            <label className={`block text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
+            <label htmlFor="adminsettings-field-3" className={`block text-sm font-medium text-ink mb-1`}>
               Current Password
             </label>
-            <input
+            <input id="adminsettings-field-3"
               type="password"
               value={passwordData.currentPassword}
               onChange={(e) => setPasswordData({ ...passwordData, currentPassword: e.target.value })}
-              className={`w-full p-3 ${theme === 'dark' ? 'bg-black/50 text-gray-300' : 'bg-white text-gray-900'} border border-blue-500/30 rounded-lg focus:border-blue-400 focus:ring-1 focus:ring-blue-400`}
+              className={`w-full p-3 bg-canvas text-ink border border-line-strong rounded-lg focus:border-action`}
               required
             />
           </div>
           <div>
-            <label className={`block text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
+            <label htmlFor="adminsettings-field-4" className={`block text-sm font-medium text-ink mb-1`}>
               New Password
             </label>
-            <input
+            <input id="adminsettings-field-4"
               type="password"
               value={passwordData.newPassword}
               onChange={(e) => setPasswordData({ ...passwordData, newPassword: e.target.value })}
-              className={`w-full p-3 ${theme === 'dark' ? 'bg-black/50 text-gray-300' : 'bg-white text-gray-900'} border border-blue-500/30 rounded-lg focus:border-blue-400 focus:ring-1 focus:ring-blue-400`}
+              className={`w-full p-3 bg-canvas text-ink border border-line-strong rounded-lg focus:border-action`}
               required
               minLength={6}
             />
           </div>
           <div>
-            <label className={`block text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
+            <label htmlFor="adminsettings-field-5" className={`block text-sm font-medium text-ink mb-1`}>
               Confirm New Password
             </label>
-            <input
+            <input id="adminsettings-field-5"
               type="password"
               value={passwordData.confirmPassword}
               onChange={(e) => setPasswordData({ ...passwordData, confirmPassword: e.target.value })}
-              className={`w-full p-3 ${theme === 'dark' ? 'bg-black/50 text-gray-300' : 'bg-white text-gray-900'} border border-blue-500/30 rounded-lg focus:border-blue-400 focus:ring-1 focus:ring-blue-400`}
+              className={`w-full p-3 bg-canvas text-ink border border-line-strong rounded-lg focus:border-action`}
               required
               minLength={6}
             />
@@ -249,16 +247,16 @@ export function AdminSettings() {
 
       {/* Login Type Selection */}
       <div>
-        <h3 className={`text-lg font-semibold ${theme === 'dark' ? 'text-gray-200' : 'text-gray-800'} mb-4`}>
+        <h3 className={`text-lg font-semibold text-ink mb-4`}>
           Login Preference
         </h3>
         {loginTypeError && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-red-500/10 border border-red-500/30 text-red-400 p-3 rounded-lg mb-3 text-sm">
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} role="alert" className="bg-surface border border-status-danger text-status-danger p-3 rounded-lg mb-3 text-sm">
             {loginTypeError}
           </motion.div>
         )}
         {loginTypeSuccess && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-green-500/10 border border-green-500/30 text-green-400 p-3 rounded-lg mb-3 text-sm">
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} role="status" className="bg-surface border border-status-success text-status-success p-3 rounded-lg mb-3 text-sm">
             {loginTypeSuccess}
           </motion.div>
         )}
@@ -267,27 +265,29 @@ export function AdminSettings() {
           {/* Password Option */}
           <div 
             onClick={() => setSelectedLoginType('password')}
+            role="button" tabIndex={0} aria-pressed={selectedLoginType === 'password'}
+            onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedLoginType('password'); } }}
             className={`relative p-4 rounded-xl border-2 cursor-pointer transition-all duration-200 ${
               selectedLoginType === 'password' 
-                ? 'border-blue-500 bg-blue-500/10' 
-                : `${theme === 'dark' ? 'border-gray-700 bg-gray-800/50' : 'border-gray-200 bg-gray-50'} hover:border-blue-500/50`
+                ? 'border-action bg-surface-raised' 
+                : `border-line bg-surface hover:border-line-strong`
             }`}
           >
             <div className="flex items-start space-x-3">
-              <div className={`p-2 rounded-lg ${selectedLoginType === 'password' ? 'bg-blue-500 text-white' : 'bg-gray-200 text-gray-500 dark:bg-gray-700'}`}>
+              <div className={`p-2 rounded-lg ${selectedLoginType === 'password' ? 'bg-action text-action-on' : 'bg-surface-raised text-ink-muted'}`}>
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                 </svg>
               </div>
               <div>
-                <h4 className={`font-medium ${theme === 'dark' ? 'text-gray-200' : 'text-gray-900'}`}>Password Login</h4>
-                <p className={`text-sm mt-1 ${theme === 'dark' ? 'text-gray-400' : 'text-gray-500'}`}>
+                <h4 className={`font-medium text-ink`}>Password Login</h4>
+                <p className={`text-sm mt-1 text-ink`}>
                   Traditional authentication using your email and a secure password.
                 </p>
               </div>
             </div>
             {selectedLoginType === 'password' && (
-              <div className="absolute top-4 right-4 text-blue-500">
+              <div className="absolute top-4 right-4 text-action-text">
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
                   <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                 </svg>
@@ -298,27 +298,29 @@ export function AdminSettings() {
           {/* OTP Option */}
           <div 
             onClick={() => setSelectedLoginType('otp')}
+            role="button" tabIndex={0} aria-pressed={selectedLoginType === 'otp'}
+            onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedLoginType('otp'); } }}
             className={`relative p-4 rounded-xl border-2 cursor-pointer transition-all duration-200 ${
               selectedLoginType === 'otp' 
-                ? 'border-blue-500 bg-blue-500/10' 
-                : `${theme === 'dark' ? 'border-gray-700 bg-gray-800/50' : 'border-gray-200 bg-gray-50'} hover:border-blue-500/50`
+                ? 'border-action bg-surface-raised' 
+                : `border-line bg-surface hover:border-line-strong`
             }`}
           >
             <div className="flex items-start space-x-3">
-              <div className={`p-2 rounded-lg ${selectedLoginType === 'otp' ? 'bg-blue-500 text-white' : 'bg-gray-200 text-gray-500 dark:bg-gray-700'}`}>
+              <div className={`p-2 rounded-lg ${selectedLoginType === 'otp' ? 'bg-action text-action-on' : 'bg-surface-raised text-ink-muted'}`}>
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                 </svg>
               </div>
               <div>
-                <h4 className={`font-medium ${theme === 'dark' ? 'text-gray-200' : 'text-gray-900'}`}>OTP Verification</h4>
-                <p className={`text-sm mt-1 ${theme === 'dark' ? 'text-gray-400' : 'text-gray-500'}`}>
+                <h4 className={`font-medium text-ink`}>OTP Verification</h4>
+                <p className={`text-sm mt-1 text-ink`}>
                   Enhanced security using a one-time code sent to your email address.
                 </p>
               </div>
             </div>
             {selectedLoginType === 'otp' && (
-              <div className="absolute top-4 right-4 text-blue-500">
+              <div className="absolute top-4 right-4 text-action-text">
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
                   <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                 </svg>

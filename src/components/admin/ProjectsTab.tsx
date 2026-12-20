@@ -1,17 +1,17 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { Button } from '../Button';
+import { State } from '../ui/State';
 import { LoadingSpinner } from '../LoadingSpinner';
-import { useTheme } from '../../context/ThemeContext';
 import { useProjects } from '../../hooks/useProjects';
 import { useProjectTypes } from '../../hooks/useProjectTypes';
 import { Project } from '../../types';
 
 export function ProjectsTab() {
-  const { theme } = useTheme();
   const {
     projects,
     loading,
+    error,
     submitLoading,
     fetchProjects,
     createProject,
@@ -71,11 +71,12 @@ export function ProjectsTab() {
 
   return (
     <div className="space-y-6">
+      {error && <State kind="error" title={error} onRetry={fetchProjects} />}
       {loading ? (
-        <div className="flex items-center justify-center min-h-[400px]">
+        <div role="status" className="flex items-center justify-center min-h-[160px]">
           <div className="flex flex-col items-center space-y-4">
             <LoadingSpinner size="lg" />
-            <p className="text-blue-400">Loading projects...</p>
+            <p className="text-action-text">Loading projects...</p>
           </div>
         </div>
       ) : (
@@ -84,39 +85,39 @@ export function ProjectsTab() {
             ref={formRef}
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className={`${theme === 'dark' ? 'bg-gray-900/50' : 'bg-white/50'} p-6 rounded-lg border border-blue-500/30`}
+            className={`bg-surface p-4 sm:p-6 rounded-xl border border-line`}
           >
-            <h2 className="text-xl font-bold text-blue-400 mb-6">
+            <h2 className="text-lg font-semibold text-ink mb-6">
               {editingProject ? 'Edit Project' : 'Add New Project'}
             </h2>
             
             <form onSubmit={editingProject ? handleEditProject : handleCreateProject} className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <label className={`block text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
+                  <label htmlFor="projectstab-field-1" className={`block text-sm font-medium text-ink mb-1`}>
                     Title
                   </label>
-                  <input
+                  <input id="projectstab-field-1"
                     type="text"
                     value={editingProject?.title || newProject.title}
                     onChange={e => editingProject
                       ? setEditingProject({...editingProject, title: e.target.value})
                       : setNewProject({...newProject, title: e.target.value})}
-                    className={`w-full p-3 ${theme === 'dark' ? 'bg-black/50 text-gray-300' : 'bg-white text-gray-900'} border border-blue-500/30 rounded-lg focus:border-blue-400 focus:ring-1 focus:ring-blue-400`}
+                    className={`w-full p-3 bg-canvas text-ink border border-line-strong rounded-lg focus:border-action`}
                     required
                   />
                 </div>
 
                 <div>
-                  <label className={`block text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
+                  <label htmlFor="projectstab-field-2" className={`block text-sm font-medium text-ink mb-1`}>
                     Description
                   </label>
-                  <textarea
+                  <textarea id="projectstab-field-2"
                     value={editingProject?.description || newProject.description}
                     onChange={e => editingProject
                       ? setEditingProject({...editingProject, description: e.target.value})
                       : setNewProject({...newProject, description: e.target.value})}
-                    className={`w-full p-3 ${theme === 'dark' ? 'bg-black/50 text-gray-300' : 'bg-white text-gray-900'} border border-blue-500/30 rounded-lg focus:border-blue-400 focus:ring-1 focus:ring-blue-400`}
+                    className={`w-full p-3 bg-canvas text-ink border border-line-strong rounded-lg focus:border-action`}
                     rows={3}
                     required
                   />
@@ -124,14 +125,14 @@ export function ProjectsTab() {
               </div>
 
               <div>
-                <label className={`block text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
+                <label className={`block text-sm font-medium text-ink mb-1`}>
                   Project Types
                 </label>
                 <div className="flex flex-wrap gap-3">
                   {projectTypes.map(type => (
                     <button
                       key={type}
-                      type="button"
+                      type="button" aria-pressed={(editingProject?.projectTypes || newProject.projectTypes || []).includes(type)}
                       onClick={() => {
                         const currentTypes = editingProject?.projectTypes || newProject.projectTypes || [];
                         const updatedTypes = currentTypes.includes(type)
@@ -142,10 +143,10 @@ export function ProjectsTab() {
                           ? setEditingProject({...editingProject, projectTypes: updatedTypes})
                           : setNewProject({...newProject, projectTypes: updatedTypes});
                       }}
-                      className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                      className={`min-h-[44px] px-4 py-2 rounded-lg border border-line text-sm font-medium motion-safe:transition-colors ${
                         (editingProject?.projectTypes || newProject.projectTypes || []).includes(type)
-                          ? 'bg-blue-500 text-white shadow-lg shadow-blue-500/30'
-                          : `${theme === 'dark' ? 'bg-gray-800 text-gray-400 hover:text-white hover:bg-gray-700' : 'bg-gray-100 text-gray-600 hover:text-gray-900 hover:bg-gray-200'}`
+                          ? 'bg-action text-action-on '
+                          : `text-ink`
                       }`}
                     >
                       {type.charAt(0).toUpperCase() + type.slice(1)}
@@ -155,10 +156,10 @@ export function ProjectsTab() {
               </div>
 
               <div>
-                <label className={`block text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
+                <label htmlFor="projectstab-field-3" className={`block text-sm font-medium text-ink mb-1`}>
                   Tech Stack
                 </label>
-                <input
+                <input id="projectstab-field-3"
                   type="text"
                   value={(editingProject?.techStack || newProject.techStack || []).join(', ')}
                   onChange={e => {
@@ -168,16 +169,16 @@ export function ProjectsTab() {
                       : setNewProject({...newProject, techStack});
                   }}
                   placeholder="Enter technologies separated by commas"
-                  className={`w-full p-3 ${theme === 'dark' ? 'bg-black/50 text-gray-300' : 'bg-white text-gray-900'} border border-blue-500/30 rounded-lg focus:border-blue-400 focus:ring-1 focus:ring-blue-400`}
+                  className={`w-full p-3 bg-canvas text-ink border border-line-strong rounded-lg focus:border-action`}
                 />
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <label className={`block text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
+                  <label htmlFor="projectstab-field-4" className={`block text-sm font-medium text-ink mb-1`}>
                     Start Date
                   </label>
-                  <input
+                  <input id="projectstab-field-4"
                     type="date"
                     value={editingProject?.startDateStr || newProject.startDateStr || ''}
                     onInput={e => {
@@ -193,16 +194,16 @@ export function ProjectsTab() {
                         ? setEditingProject({...editingProject, startDate: value ? new Date(value) : undefined, startDateStr: value})
                         : setNewProject({...newProject, startDate: value ? new Date(value) : undefined, startDateStr: value});
                     }}
-                    className={`w-full p-3 ${theme === 'dark' ? 'bg-black/50 text-gray-300' : 'bg-white text-gray-900'} border border-blue-500/30 rounded-lg focus:border-blue-400 focus:ring-1 focus:ring-blue-400`}
+                    className={`w-full p-3 bg-canvas text-ink border border-line-strong rounded-lg focus:border-action`}
                     required
                   />
                 </div>
 
                 <div>
-                  <label className={`block text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
+                  <label htmlFor="projectstab-field-5" className={`block text-sm font-medium text-ink mb-1`}>
                     End Date
                   </label>
-                  <input
+                  <input id="projectstab-field-5"
                     type="date"
                     value={editingProject?.endDateStr || newProject.endDateStr || ''}
                     onInput={e => {
@@ -218,14 +219,14 @@ export function ProjectsTab() {
                         ? setEditingProject({...editingProject, endDate: value ? new Date(value) : undefined, endDateStr: value})
                         : setNewProject({...newProject, endDate: value ? new Date(value) : undefined, endDateStr: value});
                     }}
-                    className={`w-full p-3 ${theme === 'dark' ? 'bg-black/50 text-gray-300' : 'bg-white text-gray-900'} border border-blue-500/30 rounded-lg focus:border-blue-400 focus:ring-1 focus:ring-blue-400`}
+                    className={`w-full p-3 bg-canvas text-ink border border-line-strong rounded-lg focus:border-action`}
                     disabled={editingProject?.isCurrentProject || newProject.isCurrentProject}
                   />
                 </div>
               </div>
 
               <div className="flex items-center space-x-2">
-                <input
+                <input id="projectstab-check-6"
                   type="checkbox"
                   checked={editingProject?.isCurrentProject || newProject.isCurrentProject}
                   onChange={e => {
@@ -234,14 +235,14 @@ export function ProjectsTab() {
                       ? setEditingProject({...editingProject, isCurrentProject})
                       : setNewProject({...newProject, isCurrentProject});
                   }}
-                  className="h-4 w-4 text-blue-500 border-blue-500/30 rounded"
+                  className="h-5 w-5 accent-action border-line rounded"
                 />
-                <label className={`text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'}`}>
+                <label htmlFor="projectstab-check-6" className={`text-sm font-medium text-ink`}>
                   Current Project
                 </label>
               </div>
 
-              <div className="flex gap-4">
+              <div className="flex flex-wrap gap-4">
                 <Button
                   type="submit"
                   isLoading={submitLoading}
@@ -251,7 +252,7 @@ export function ProjectsTab() {
                 </Button>
                 {editingProject && (
                   <Button
-                    variant="secondary"
+                    type="button" variant="secondary"
                     onClick={() => setEditingProject(null)}
                   >
                     Cancel
@@ -263,6 +264,7 @@ export function ProjectsTab() {
 
           {/* Projects Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {!loading && !error && projects.length === 0 && <State kind="empty" title="No projects yet" />}
             {projects.map((project) => (
               <motion.div
                 key={project._id}
@@ -270,33 +272,32 @@ export function ProjectsTab() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -20 }}
-                className={`relative group ${theme === 'dark' ? 'bg-gray-900/50' : 'bg-white/50'} p-6 rounded-lg border border-blue-500/30 hover:border-blue-400 transition-all duration-300 hover:shadow-lg hover:shadow-blue-500/10`}
+                className={`relative group bg-surface p-4 sm:p-6 rounded-xl border border-line motion-safe:transition-colors hover:border-line-strong`}
               >
-                <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-cyan-500/5 rounded-lg"></div>
                 <div className="relative">
-                  <div className="flex justify-between items-start">
+                  <div className="flex flex-wrap justify-between items-start gap-2">
                     <div>
-                      <h3 className={`font-bold ${theme === 'dark' ? 'text-blue-400' : 'text-blue-600'} text-lg`}>
+                      <h3 className={`font-semibold text-ink text-lg`}>
                         {project.title}
                       </h3>
-                      <p className={`text-sm ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'} mt-1`}>
+                      <p className={`text-sm text-ink-muted mt-1`}>
                         {project.description}
                       </p>
                     </div>
                     {project.isCurrentProject && (
-                      <span className="px-2 py-1 text-xs rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/30">
+                      <span className="px-2 py-1 text-xs rounded-full bg-surface-raised text-action-text border border-line">
                         Current Project
                       </span>
                     )}
                   </div>
 
                   <div className="mt-4">
-                    <h4 className="text-sm font-semibold text-gray-400 mb-2">Technologies:</h4>
+                    <h4 className="text-sm font-semibold text-ink-muted mb-2">Technologies:</h4>
                     <div className="flex flex-wrap gap-2">
                       {project.techStack.map((tech, index) => (
                         <span
                           key={index}
-                          className="px-2 py-1 text-xs rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/30"
+                          className="px-2 py-1 text-xs rounded-full bg-surface-raised text-action-text border border-line"
                         >
                           {tech}
                         </span>
@@ -305,12 +306,12 @@ export function ProjectsTab() {
                   </div>
 
                   <div className="mt-4">
-                    <h4 className="text-sm font-semibold text-gray-400 mb-2">Project Types:</h4>
+                    <h4 className="text-sm font-semibold text-ink-muted mb-2">Project Types:</h4>
                     <div className="flex flex-wrap gap-2">
                       {project.projectTypes.map((type, index) => (
                         <span
                           key={index}
-                          className="px-2 py-1 text-xs rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/30"
+                          className="px-2 py-1 text-xs rounded-full bg-surface-raised text-action-text border border-line"
                         >
                           {type.charAt(0).toUpperCase() + type.slice(1)}
                         </span>
@@ -318,7 +319,7 @@ export function ProjectsTab() {
                     </div>
                   </div>
 
-                  <div className="mt-4 text-sm text-gray-400">
+                  <div className="mt-4 text-sm text-ink-muted">
                     <p>Started: {project.startDate ? new Date(project.startDate).toLocaleDateString('en-US', { 
                       year: 'numeric', 
                       month: 'long', 
@@ -333,9 +334,9 @@ export function ProjectsTab() {
                     )}
                   </div>
 
-                  <div className="mt-6 flex gap-3 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="mt-6 flex gap-3 ">
                     <Button
-                      variant="secondary"
+                      type="button" variant="secondary"
                       onClick={() => {
                         setEditingProject(project);
                         setTimeout(() => {
