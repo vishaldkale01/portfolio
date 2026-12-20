@@ -62,7 +62,7 @@ export function selectSnapshot(s:PublicSnapshot,endpoint:string):unknown {
  case '/projects':return s.projects;
  case '/projects/current':return s.projects.filter(p=>p.isCurrentProject);
  case '/experiences':return s.experience;
- case '/experiences/current':return s.experience.find(p=>p.isCurrentRole)??null;
+ case '/experiences/current':return [...s.experience].sort((a,b)=>String(b.startDate??'').localeCompare(String(a.startDate??''))).find(p=>p.isCurrentRole)??null;
  case '/skills':return s.skills;
  case '/settings':return s.settings??undefined;
  case '/learning/plans':return s.learning.plans;

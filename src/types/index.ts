@@ -43,6 +43,7 @@ export interface Experience {
   startDate: Date;
   endDate?: Date;
   isCurrentRole: boolean;
+  displayOrder?: number;
 }
 
 export interface ChatMessage {
