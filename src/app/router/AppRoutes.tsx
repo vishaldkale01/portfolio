@@ -65,6 +65,8 @@ export function AppRoutes() {
         </Routes>
       </Suspense>
   );
-  // The admin console owns its navigation and main landmark. Learning retains its existing layout.
-  return location.pathname.replace(/\/$/, '') === '/admin/dashboard' ? routes : <MainLayout>{routes}</MainLayout>;
+  // The new workspace owns its layout; the legacy manager keeps its existing layout.
+  const path = location.pathname.replace(/\/$/, '');
+  const legacy = new URLSearchParams(location.search).get('view') === 'legacy';
+  return path === '/admin/dashboard' || (path === '/admin/learning' && !legacy) ? routes : <MainLayout>{routes}</MainLayout>;
 }

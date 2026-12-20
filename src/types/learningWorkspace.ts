@@ -1,0 +1,20 @@
+import type {LearningPlan,LearningTask,PlanDetail} from '../utils/learningApi';
+
+export type IssueGroup='backlog'|'todo'|'in-progress'|'done';
+export type LearningView='issues'|'projects'|'backlog'|'archive';
+export type LearningProjectState={status:'loading'}|{status:'success';detail:PlanDetail}|{status:'error';error:string};
+export type LearningProjectStates=Record<string,LearningProjectState>;
+export interface LearningIssue {
+  task:LearningTask;
+  plan:LearningPlan;
+  milestone:string;
+  group:IssueGroup;
+  reference:string;
+}
+export interface LearningFilters {
+  view:LearningView;
+  query:string;
+  projectId:string;
+  priority:'all'|'high'|'medium'|'low'|'unset';
+  group:'all'|IssueGroup;
+}
