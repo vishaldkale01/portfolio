@@ -18,6 +18,9 @@ const TaskDetail = lazy(() => import('../../pages/TaskDetail'));
 const NotFound = lazy(() => import('../../pages/NotFound'));
 const AdminLearning = lazy(() => import('../../pages/AdminLearning'));
 
+const previewEnabled = import.meta.env.DEV || import.meta.env.VITE_DESIGN_SYSTEM_PREVIEW === '1';
+const DesignSystemPreview = previewEnabled ? lazy(() => import('../../pages/DesignSystemPreview')) : null;
+
 export function AppRoutes() {
   const fallback = (
     <div className="min-h-[50vh] flex items-center justify-center">
@@ -53,6 +56,7 @@ export function AppRoutes() {
               </ProtectedRoute>
             }
           />
+          {DesignSystemPreview && <Route path="/design-system" element={<DesignSystemPreview />} />}
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>

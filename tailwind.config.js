@@ -8,6 +8,17 @@ export default {
   theme: {
     extend: {
       colors: {
+        canvas: 'rgb(var(--canvas) / <alpha-value>)',
+        surface: { DEFAULT: 'rgb(var(--surface) / <alpha-value>)', raised: 'rgb(var(--raised) / <alpha-value>)' },
+        ink: { DEFAULT: 'rgb(var(--ink) / <alpha-value>)', muted: 'rgb(var(--muted) / <alpha-value>)' },
+        line: { DEFAULT: 'rgb(var(--line) / <alpha-value>)', strong: 'rgb(var(--line-strong) / <alpha-value>)' },
+        action: { DEFAULT: 'rgb(var(--action) / <alpha-value>)', hover: 'rgb(var(--action-hover) / <alpha-value>)', text: 'rgb(var(--action-text) / <alpha-value>)', on: 'rgb(var(--action-on) / <alpha-value>)' },
+        status: {
+          success: 'rgb(var(--success) / <alpha-value>)',
+          warning: 'rgb(var(--warning) / <alpha-value>)',
+          danger: 'rgb(var(--danger) / <alpha-value>)',
+        },
+        focus: 'rgb(var(--focus) / <alpha-value>)',
         primary: {
           DEFAULT: '#2563eb',
           dark: '#1d4ed8',
@@ -52,7 +63,7 @@ export default {
     fontFamily: {
       mono: ['JetBrains Mono', 'monospace'],
       sans: ['Inter', 'system-ui', 'sans-serif'],
-      code: ['Fira Code', 'monospace'],
+      code: ['JetBrains Mono', 'monospace'],
     },
   },
   plugins: [],
