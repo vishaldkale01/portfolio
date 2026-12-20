@@ -61,7 +61,7 @@ export default function PhaseSection({ phase, tasks, isAdmin }: PhaseSectionProp
       {/* Tasks */}
       <div className="space-y-3">
         {tasks.map((task) => (
-          <TaskItem key={task._id} task={task} isAdmin={isAdmin} allTasks={tasks} />
+          <TaskItem key={task._id} task={task} isAdmin={isAdmin} />
         ))}
       </div>
     </motion.div>

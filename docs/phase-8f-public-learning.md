@@ -1,0 +1,17 @@
+# Phase 8F — public learning and study detail
+
+## Changes
+- /learning: searchable, status-filterable roadmap cards with actual snapshot completion counts; admin workspace link; no invented metrics.
+- /learning/:id: compact phase/topic list, unassigned and orphaned phase IDs retained, accurate overall/phase completion, next topic, goals, independent study-time and private log reads. Auth changes remount the route; an authenticated admin may open private roadmaps, visitors may not.
+- /task/:taskId: focused lesson reader, grouped roadmap outline, keyboard-tabbed lesson/practice/discussion, previous/next topic links, adaptive admin-only status/timer/private log panel. All actual lesson sections, legacy concepts, exercise types, test cases, hints, solutions, flashcards and safe resources are rendered. No fake fallback exercises, no decorative estimated time or progress by lesson position.
+- Public lookup reads the existing cached snapshot directly; bounded parallel API detail fallback when snapshots are unavailable. Existing public routes, lazy imports, GitHub Pages base, API methods, publication flow and data schema unchanged.
+- Rich content uses an inert template and React element allowlist; unsafe URL schemes, event attributes, executable/embed elements and arbitrary styles are not rendered. Public comments are plain text, preserve draft on errors and use the existing nested response adapter. Admin replies/deletion retained. Local JS demo stays opt-in; backend runner remains disabled and records attempts explicitly.
+- Six pre-existing app TypeScript errors fixed (PhaseSection prop, Timer response narrowing, two obsolete TaskDetail components). Build now checks tsconfig.app.json directly. Lint is clean.
+
+## Verification
+- 47 automated tests passed, strict application typecheck passed, lint zero errors/warnings, production-config and staged Vite builds passed.
+- Authenticated and guest browser staging tests with an isolated D1/KV synthetic plan: search, actual 1/2 progress, unassigned topic, rich saved content, blocked javascript link and script, flashcard reveal, keyboard tab navigation, JS local output 2, guest comment, admin reply, confirm/delete, mark complete and reopen, start/stop timer, save private log and confidence, save code attempt, backend run explicitly reports disabled runner, next topic and genuine no-material states. 360px light/dark visual smoke.
+- D1 independent readback: status in-progress after timer start, five seconds stored, confidence 4, private note, saved and unsupported-run code submissions, guest comment; revision 138 saved and published.
+- Synthetic plan removed via API. Existing backend plan delete does not cascade taskcomments or timelogs; two exact synthetic orphan rows removed only from isolated D1. Original 3 plans, 1 phase and 9 tasks restored; orphan count zero, revision 139 saved/published. QA session revoked and temporary preview bindings removed.
+- Production data and backend unchanged. Full WCAG certification is not claimed; tested keyboard tabs, responsive layouts and theme tokens, plus existing automated checks.
+- Final exact staging build smoke: structured local JS output {"value":42}, private daily log confidence 5 retained after successful save, authenticated private roadmap renders, guest direct private route returns not found. Final synthetic plan deleted; independent query confirms 0 records remaining, 3 plans/1 phase/9 tasks restored, and revision 145 saved/published without error. QA token invalidated.
