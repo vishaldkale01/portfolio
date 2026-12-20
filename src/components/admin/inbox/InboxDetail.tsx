@@ -4,7 +4,8 @@ import {inboxDate,isUnread} from '../../../utils/adminInbox';
 import {Button} from '../../Button';
 import {Tag} from '../../ui/Tag';
 export function InboxDetail({message,busy,draft,onDraft,onBack,onUpdate,onReply,onDelete}:{message:InboxMessage;busy:boolean;draft:string;onDraft:(text:string)=>void;onBack:()=>void;onUpdate:(patch:InboxStatePatch)=>void;onReply:()=>void;onDelete:()=>void}){
- const heading=useRef<HTMLHeadingElement>(null),[confirmSend,setConfirmSend]=useState(false);
+ const heading=useRef<HTMLHeadingElement>(null),actions=useRef<HTMLDivElement>(null),returnFocus=useRef(false),[confirmSend,setConfirmSend]=useState(false);
+ useEffect(()=>{if(confirmSend){actions.current?.querySelector('button')?.focus();returnFocus.current=true;}else if(returnFocus.current){actions.current?.querySelector('button')?.focus();returnFocus.current=false;}},[confirmSend]);
  useEffect(()=>{heading.current?.focus({preventScroll:true});},[message._id]);
  return <article aria-label="Message detail" className="min-w-0 space-y-5 p-4 sm:p-5">
   <Button variant="secondary" className="xl:hidden" onClick={onBack} disabled={busy}>← Back to messages</Button>
@@ -25,7 +26,7 @@ export function InboxDetail({message,busy,draft,onDraft,onBack,onUpdate,onReply,
    <label htmlFor="inbox-reply" className="block text-sm font-semibold">Write a reply</label>
    <textarea id="inbox-reply" rows={5} maxLength={10000} value={draft} onChange={e=>{onDraft(e.target.value);setConfirmSend(false);}} disabled={busy} required className="w-full rounded-lg border border-line-strong bg-canvas p-3 text-sm" placeholder="Write your response..."/>
    <p className="text-xs text-ink-muted">{draft.length}/10,000 · Sends an email to this visitor.</p>
-   {confirmSend?<div className="space-y-2 rounded-lg border border-line-strong p-3"><p className="break-all text-sm">Send reply to {message.email}?</p><div className="flex flex-wrap gap-2"><Button type="button" disabled={busy} variant="secondary" onClick={()=>setConfirmSend(false)}>Cancel</Button><Button type="button" isLoading={busy} disabled={!draft.trim()} onClick={()=>{setConfirmSend(false);onReply();}}>Confirm send</Button></div></div>:<Button type="submit" disabled={busy||!draft.trim()}>Send reply</Button>}
+   <div ref={actions}>{confirmSend?<div className="space-y-2 rounded-lg border border-line-strong p-3" role="group" aria-label="Confirm email delivery"><p className="break-all text-sm">Send reply to {message.email}?</p><div className="flex flex-wrap gap-2"><Button type="button" disabled={busy} variant="secondary" onClick={()=>setConfirmSend(false)}>Cancel</Button><Button type="button" isLoading={busy} disabled={!draft.trim()} onClick={()=>{setConfirmSend(false);onReply();}}>Confirm send</Button></div></div>:<Button type="submit" disabled={busy||!draft.trim()}>Send reply</Button>}</div>
   </form>}
  </article>;
 }
