@@ -28,3 +28,5 @@ export interface IssueDraft {
   labels:string; subtasks:LearningSubtask[];
 }
 export type IssueWrite=Omit<Partial<LearningTask>,'phaseId'|'dueDate'> & {phaseId?:string|null;dueDate?:string|null};
+
+export type IssueDetailSection='overview'|'materials'|'notes'|'discussion';
