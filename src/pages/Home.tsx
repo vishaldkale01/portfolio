@@ -5,6 +5,7 @@ import { HeroSection, TechStackSection, CurrentWorkSection, SocialLinks } from '
 import { SectionFeedback } from '../components/home/SectionFeedback';
 import { AboutSection } from '../components/home/AboutSection';
 import { groupSkills, resolveHero } from '../utils/homePresentation';
+import { isPublicProject } from '../utils/projectPresentation';
 
 export function Home() {
   const skills = useHomeResource<Skill[]>('/skills');
@@ -31,7 +32,7 @@ export function Home() {
   const showSkills = settings?.visibility?.showSkills === true;
   const showProjects = settings?.visibility?.showProjects === true;
   const showExperiences = settings?.visibility?.showExperiences === true;
-  const projectData = showProjects && projects.state.status === 'success' ? projects.state.data : [];
+  const projectData = showProjects && projects.state.status === 'success' ? projects.state.data.filter(isPublicProject) : [];
   const experienceData = showExperiences && experiences.state.status === 'success' ? experiences.state.data : [];
 
   const projectFeedback = showProjects && projects.state.status !== 'success'

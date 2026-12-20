@@ -9,6 +9,13 @@ export interface Project {
   startDate: Date;
   endDate?: Date;
   isCurrentProject: boolean;
+  slug?: string;
+  githubUrl?: string;
+  liveUrl?: string;
+  githubLink?: string;
+  demoLink?: string;
+  isPublic?: boolean;
+  isVisible?: boolean;
 }
 
 export interface Skill {

@@ -19,13 +19,13 @@ export function HeroSection({ title, subtitle, description }: HeroCopy) {
           <div className="rounded-xl border border-line bg-surface p-4">
             <p className="font-mono text-xs font-semibold text-action-text">Trading infrastructure / Python</p>
             <ol className="mt-4 grid gap-2 text-sm text-ink">
-              {['Market data & WebSockets', 'Strategy & risk management', 'Order execution & broker APIs'].map((stage, index) => (
+              {['Market data & WebSockets', 'Strategy & risk management', 'Paper execution & broker APIs'].map((stage, index) => (
                 <li key={stage} className="flex items-center gap-3 rounded-lg border border-line bg-canvas p-3">
                   <span aria-hidden="true" className="font-mono text-xs text-action-text">{index + 1}</span><span>{stage}</span>
                 </li>
               ))}
             </ol>
-            <p className="mt-3 text-xs leading-relaxed text-ink-muted">Backtesting alongside live execution.</p>
+            <p className="mt-3 text-xs leading-relaxed text-ink-muted">Backtesting and paper execution with live market data.</p>
           </div>
           <div className="mt-3 rounded-xl border border-line bg-surface p-4">
             <p className="font-mono text-xs font-semibold text-action-text">Event-driven services / Node.js</p>
