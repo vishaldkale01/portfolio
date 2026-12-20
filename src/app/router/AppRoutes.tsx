@@ -65,8 +65,7 @@ export function AppRoutes() {
         </Routes>
       </Suspense>
   );
-  // The new workspace owns its layout; the legacy manager keeps its existing layout.
+  // All authenticated admin pages own their layout.
   const path = location.pathname.replace(/\/$/, '');
-  const legacy = new URLSearchParams(location.search).get('view') === 'legacy';
-  return path === '/admin/dashboard' || (path === '/admin/learning' && !legacy) ? routes : <MainLayout>{routes}</MainLayout>;
+  return path === '/admin/dashboard' || path === '/admin/learning' ? routes : <MainLayout>{routes}</MainLayout>;
 }
