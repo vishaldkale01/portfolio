@@ -10,7 +10,7 @@ function formatTime(value:string|null) {
   if(!value||!Number.isFinite(Date.parse(value)))return 'Not yet published';
   return new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'}).format(new Date(value));
 }
-export function AdminOverviewPanel({state,refresh,publication,onSelect,canEditSettings,onAddSkill}:{state:ResourceState<AdminOverview>;refresh:()=>void;publication:Publication;onSelect:(section:AdminSection)=>void;canEditSettings:boolean;onAddSkill:()=>void}){
+export function AdminOverviewPanel({state,refresh,publication,onSelect,canEditSettings,onAddSkill,onAddProject}:{state:ResourceState<AdminOverview>;refresh:()=>void;publication:Publication;onSelect:(section:AdminSection)=>void;canEditSettings:boolean;onAddSkill:()=>void;onAddProject:()=>void}){
   const {status,saved,published,error,submitting,publish}=publication;
   const overview=state.status==='success'?state.data:null;
   const counts=overview?.counts;
@@ -24,7 +24,7 @@ export function AdminOverviewPanel({state,refresh,publication,onSelect,canEditSe
     {counts&&<div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
       <StatCard label="Skills" value={counts.skills} detail="Technical skills" icon="skills" onClick={()=>onSelect('skills')}/>
       <StatCard label="Projects" value={counts.projects} detail="Portfolio projects" icon="projects" onClick={()=>onSelect('projects')}/>
-      <StatCard label="Project types" value={counts.projectTypes} detail="Current built-in types" icon="tag" onClick={()=>onSelect('project-types')}/>
+      <StatCard label="Project types" value={counts.projectTypes} detail="Persistent taxonomy" icon="tag" onClick={()=>onSelect('project-types')}/>
       <StatCard label="Experience" value={counts.experiences} detail="Career entries" icon="experience" onClick={()=>onSelect('experiences')}/>
     </div>}
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
@@ -57,7 +57,7 @@ export function AdminOverviewPanel({state,refresh,publication,onSelect,canEditSe
         </section>
         <section className="rounded-xl border border-line bg-surface">
           <header className="border-b border-line px-4 py-3"><h2 className="font-semibold">Quick actions</h2></header>
-          {([{section:'skills',label:'Add skill'},{section:'projects',label:'Add project'},{section:'experiences',label:'Add experience'},{section:'settings',label:'Edit profile'}] as const).filter(action=>action.section!=='settings'||canEditSettings).map(action=><button type="button" key={action.section} onClick={()=>action.section==='skills'?onAddSkill():onSelect(action.section)} className="flex min-h-11 w-full items-center gap-3 border-b border-line px-4 py-2 text-left text-sm last:border-0 hover:bg-surface-raised"><Icon name={action.section==='settings'?'settings':'plus'} className="h-4 w-4 text-action-text"/><span className="flex-1">{action.label}</span><Icon name="chevron" className="h-4 w-4 text-ink-muted"/></button>)}
+          {([{section:'skills',label:'Add skill'},{section:'projects',label:'Add project'},{section:'experiences',label:'Add experience'},{section:'settings',label:'Edit profile'}] as const).filter(action=>action.section!=='settings'||canEditSettings).map(action=><button type="button" key={action.section} onClick={()=>action.section==='skills'?onAddSkill():action.section==='projects'?onAddProject():onSelect(action.section)} className="flex min-h-11 w-full items-center gap-3 border-b border-line px-4 py-2 text-left text-sm last:border-0 hover:bg-surface-raised"><Icon name={action.section==='settings'?'settings':'plus'} className="h-4 w-4 text-action-text"/><span className="flex-1">{action.label}</span><Icon name="chevron" className="h-4 w-4 text-ink-muted"/></button>)}
         </section>
       </div>
     </div>

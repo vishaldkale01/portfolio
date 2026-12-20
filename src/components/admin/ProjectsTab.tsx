@@ -1,363 +1,42 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { motion } from 'framer-motion';
-import { Button } from '../Button';
-import { LoadingSpinner } from '../LoadingSpinner';
-import { useTheme } from '../../context/ThemeContext';
-import { useProjects } from '../../hooks/useProjects';
-import { useProjectTypes } from '../../hooks/useProjectTypes';
-import { Project } from '../../types';
+import {useEffect,useState} from 'react';
+import {useProjects} from '../../hooks/useProjects';
+import type {Project} from '../../types';
+import type {ProjectUndo} from '../../types/adminProjects';
+import {filterAdminProjects,projectStatus} from '../../utils/adminProjects';
+import {Button} from '../Button';
+import {State} from '../ui/State';
+import {Icon} from './ui/Icon';
+import {ConfirmDialog} from './ui/ConfirmDialog';
+import {ProjectDrawer} from './projects/ProjectDrawer';
+import {ProjectsTable} from './projects/ProjectsTable';
 
-export function ProjectsTab() {
-  const { theme } = useTheme();
-  const {
-    projects,
-    loading,
-    submitLoading,
-    fetchProjects,
-    createProject,
-    updateProject,
-    deleteProject
-  } = useProjects();
-  const { projectTypes } = useProjectTypes();
-
-  const formRef = useRef<HTMLDivElement>(null);
-
-  const [newProject, setNewProject] = useState<Partial<Project> & { startDateStr?: string; endDateStr?: string }>({
-    title: '',
-    description: '',
-    techStack: [],
-    projectTypes: [],
-    isCurrentProject: false,
-    startDate: new Date(),
-    startDateStr: new Date().toISOString().split('T')[0],
-    endDateStr: ''
-  });
-  const [editingProject, setEditingProject] = useState<(Partial<Project> & { startDateStr?: string; endDateStr?: string }) | null>(null);
-
-  useEffect(() => {
-    fetchProjects();
-  }, [fetchProjects]);
-
-  const handleCreateProject = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const success = await createProject(newProject);
-    if (success) {
-      setNewProject({
-        title: '',
-        description: '',
-        techStack: [],
-        projectTypes: [],
-        isCurrentProject: false,
-        startDate: new Date(),
-        startDateStr: new Date().toISOString().split('T')[0],
-        endDateStr: ''
-      });
-    }
-  };
-
-  const handleEditProject = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingProject?._id) return;
-    const success = await updateProject(editingProject._id, editingProject);
-    if (success) {
-      setEditingProject(null);
-    }
-  };
-
-  const handleDeleteProject = async (id: string) => {
-    if (!window.confirm('Are you sure you want to delete this project?')) return;
-    await deleteProject(id);
-  };
-
-  return (
-    <div className="space-y-6">
-      {loading ? (
-        <div className="flex items-center justify-center min-h-[400px]">
-          <div className="flex flex-col items-center space-y-4">
-            <LoadingSpinner size="lg" />
-            <p className="text-blue-400">Loading projects...</p>
-          </div>
-        </div>
-      ) : (
-        <>
-          <motion.div
-            ref={formRef}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className={`${theme === 'dark' ? 'bg-gray-900/50' : 'bg-white/50'} p-6 rounded-lg border border-blue-500/30`}
-          >
-            <h2 className="text-xl font-bold text-blue-400 mb-6">
-              {editingProject ? 'Edit Project' : 'Add New Project'}
-            </h2>
-            
-            <form onSubmit={editingProject ? handleEditProject : handleCreateProject} className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                  <label className={`block text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-                    Title
-                  </label>
-                  <input
-                    type="text"
-                    value={editingProject?.title || newProject.title}
-                    onChange={e => editingProject
-                      ? setEditingProject({...editingProject, title: e.target.value})
-                      : setNewProject({...newProject, title: e.target.value})}
-                    className={`w-full p-3 ${theme === 'dark' ? 'bg-black/50 text-gray-300' : 'bg-white text-gray-900'} border border-blue-500/30 rounded-lg focus:border-blue-400 focus:ring-1 focus:ring-blue-400`}
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className={`block text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-                    Description
-                  </label>
-                  <textarea
-                    value={editingProject?.description || newProject.description}
-                    onChange={e => editingProject
-                      ? setEditingProject({...editingProject, description: e.target.value})
-                      : setNewProject({...newProject, description: e.target.value})}
-                    className={`w-full p-3 ${theme === 'dark' ? 'bg-black/50 text-gray-300' : 'bg-white text-gray-900'} border border-blue-500/30 rounded-lg focus:border-blue-400 focus:ring-1 focus:ring-blue-400`}
-                    rows={3}
-                    required
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className={`block text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-                  Project Types
-                </label>
-                <div className="flex flex-wrap gap-3">
-                  {projectTypes.map(type => (
-                    <button
-                      key={type}
-                      type="button"
-                      onClick={() => {
-                        const currentTypes = editingProject?.projectTypes || newProject.projectTypes || [];
-                        const updatedTypes = currentTypes.includes(type)
-                          ? currentTypes.filter(t => t !== type)
-                          : [...currentTypes, type];
-                        
-                        editingProject
-                          ? setEditingProject({...editingProject, projectTypes: updatedTypes})
-                          : setNewProject({...newProject, projectTypes: updatedTypes});
-                      }}
-                      className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
-                        (editingProject?.projectTypes || newProject.projectTypes || []).includes(type)
-                          ? 'bg-blue-500 text-white shadow-lg shadow-blue-500/30'
-                          : `${theme === 'dark' ? 'bg-gray-800 text-gray-400 hover:text-white hover:bg-gray-700' : 'bg-gray-100 text-gray-600 hover:text-gray-900 hover:bg-gray-200'}`
-                      }`}
-                    >
-                      {type.charAt(0).toUpperCase() + type.slice(1)}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label className={`block text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-                  Tech Stack
-                </label>
-                <input
-                  type="text"
-                  value={(editingProject?.techStack || newProject.techStack || []).join(', ')}
-                  onChange={e => {
-                    const techStack = e.target.value.split(',').map(t => t.trim()).filter(Boolean);
-                    editingProject
-                      ? setEditingProject({...editingProject, techStack})
-                      : setNewProject({...newProject, techStack});
-                  }}
-                  placeholder="Enter technologies separated by commas"
-                  className={`w-full p-3 ${theme === 'dark' ? 'bg-black/50 text-gray-300' : 'bg-white text-gray-900'} border border-blue-500/30 rounded-lg focus:border-blue-400 focus:ring-1 focus:ring-blue-400`}
-                />
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                  <label className={`block text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-                    Start Date
-                  </label>
-                  <input
-                    type="date"
-                    value={editingProject?.startDateStr || newProject.startDateStr || ''}
-                    onInput={e => {
-                      const input = e.target as HTMLInputElement;
-                      const value = input.value;
-                      editingProject
-                        ? setEditingProject({...editingProject, startDateStr: value})
-                        : setNewProject({...newProject, startDateStr: value});
-                    }}
-                    onChange={e => {
-                      const value = e.target.value;
-                      editingProject
-                        ? setEditingProject({...editingProject, startDate: value ? new Date(value) : undefined, startDateStr: value})
-                        : setNewProject({...newProject, startDate: value ? new Date(value) : undefined, startDateStr: value});
-                    }}
-                    className={`w-full p-3 ${theme === 'dark' ? 'bg-black/50 text-gray-300' : 'bg-white text-gray-900'} border border-blue-500/30 rounded-lg focus:border-blue-400 focus:ring-1 focus:ring-blue-400`}
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className={`block text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-                    End Date
-                  </label>
-                  <input
-                    type="date"
-                    value={editingProject?.endDateStr || newProject.endDateStr || ''}
-                    onInput={e => {
-                      const input = e.target as HTMLInputElement;
-                      const value = input.value;
-                      editingProject
-                        ? setEditingProject({...editingProject, endDateStr: value})
-                        : setNewProject({...newProject, endDateStr: value});
-                    }}
-                    onChange={e => {
-                      const value = e.target.value;
-                      editingProject
-                        ? setEditingProject({...editingProject, endDate: value ? new Date(value) : undefined, endDateStr: value})
-                        : setNewProject({...newProject, endDate: value ? new Date(value) : undefined, endDateStr: value});
-                    }}
-                    className={`w-full p-3 ${theme === 'dark' ? 'bg-black/50 text-gray-300' : 'bg-white text-gray-900'} border border-blue-500/30 rounded-lg focus:border-blue-400 focus:ring-1 focus:ring-blue-400`}
-                    disabled={editingProject?.isCurrentProject || newProject.isCurrentProject}
-                  />
-                </div>
-              </div>
-
-              <div className="flex items-center space-x-2">
-                <input
-                  type="checkbox"
-                  checked={editingProject?.isCurrentProject || newProject.isCurrentProject}
-                  onChange={e => {
-                    const isCurrentProject = e.target.checked;
-                    editingProject
-                      ? setEditingProject({...editingProject, isCurrentProject})
-                      : setNewProject({...newProject, isCurrentProject});
-                  }}
-                  className="h-4 w-4 text-blue-500 border-blue-500/30 rounded"
-                />
-                <label className={`text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'}`}>
-                  Current Project
-                </label>
-              </div>
-
-              <div className="flex gap-4">
-                <Button
-                  type="submit"
-                  isLoading={submitLoading}
-                  loadingText={editingProject ? "Updating..." : "Adding..."}
-                >
-                  {editingProject ? 'Update Project' : 'Add Project'}
-                </Button>
-                {editingProject && (
-                  <Button
-                    variant="secondary"
-                    onClick={() => setEditingProject(null)}
-                  >
-                    Cancel
-                  </Button>
-                )}
-              </div>
-            </form>
-          </motion.div>
-
-          {/* Projects Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {projects.map((project) => (
-              <motion.div
-                key={project._id}
-                layout
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -20 }}
-                className={`relative group ${theme === 'dark' ? 'bg-gray-900/50' : 'bg-white/50'} p-6 rounded-lg border border-blue-500/30 hover:border-blue-400 transition-all duration-300 hover:shadow-lg hover:shadow-blue-500/10`}
-              >
-                <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-cyan-500/5 rounded-lg"></div>
-                <div className="relative">
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <h3 className={`font-bold ${theme === 'dark' ? 'text-blue-400' : 'text-blue-600'} text-lg`}>
-                        {project.title}
-                      </h3>
-                      <p className={`text-sm ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'} mt-1`}>
-                        {project.description}
-                      </p>
-                    </div>
-                    {project.isCurrentProject && (
-                      <span className="px-2 py-1 text-xs rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/30">
-                        Current Project
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="mt-4">
-                    <h4 className="text-sm font-semibold text-gray-400 mb-2">Technologies:</h4>
-                    <div className="flex flex-wrap gap-2">
-                      {project.techStack.map((tech, index) => (
-                        <span
-                          key={index}
-                          className="px-2 py-1 text-xs rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/30"
-                        >
-                          {tech}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="mt-4">
-                    <h4 className="text-sm font-semibold text-gray-400 mb-2">Project Types:</h4>
-                    <div className="flex flex-wrap gap-2">
-                      {project.projectTypes.map((type, index) => (
-                        <span
-                          key={index}
-                          className="px-2 py-1 text-xs rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/30"
-                        >
-                          {type.charAt(0).toUpperCase() + type.slice(1)}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="mt-4 text-sm text-gray-400">
-                    <p>Started: {project.startDate ? new Date(project.startDate).toLocaleDateString('en-US', { 
-                      year: 'numeric', 
-                      month: 'long', 
-                      day: 'numeric' 
-                    }) : 'Date not set'}</p>
-                    {project.endDate && (
-                      <p>Completed: {new Date(project.endDate).toLocaleDateString('en-US', { 
-                        year: 'numeric', 
-                        month: 'long', 
-                        day: 'numeric' 
-                      })}</p>
-                    )}
-                  </div>
-
-                  <div className="mt-6 flex gap-3 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Button
-                      variant="secondary"
-                      onClick={() => {
-                        setEditingProject(project);
-                        setTimeout(() => {
-                          formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                        }, 100);
-                      }}
-                    >
-                      Edit
-                    </Button>
-                    <Button
-                      variant="danger"
-                      onClick={() => handleDeleteProject(project._id!)}
-                    >
-                      Delete
-                    </Button>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </>
-      )}
+export function ProjectsTab({addRequested=false,onAddHandled}:{addRequested?:boolean;onAddHandled?:()=>void}){
+  const data=useProjects();
+  const [query,setQuery]=useState(''),[type,setType]=useState(''),[status,setStatus]=useState(''),[sort,setSort]=useState('recent');
+  const [selected,setSelected]=useState(new Set<string>()),[drawer,setDrawer]=useState<Project|null|undefined>(undefined),[confirm,setConfirm]=useState<string[]>([]);
+  const [undo,setUndo]=useState<ProjectUndo|null>(()=>{try{const x=JSON.parse(sessionStorage.getItem('admin:projects-undo')??'null') as ProjectUndo|null;return x&&Date.parse(x.expiresAt)>Date.now()?x:null;}catch{return null;}});
+  const [message,setMessage]=useState<{text:string;error?:boolean}|null>(null);
+  useEffect(()=>{if(addRequested){setDrawer(null);onAddHandled?.();}},[addRequested,onAddHandled]);
+  useEffect(()=>{try{if(undo)sessionStorage.setItem('admin:projects-undo',JSON.stringify(undo));else sessionStorage.removeItem('admin:projects-undo');}catch{/* storage unavailable */}if(!undo)return;const timer=window.setTimeout(()=>setUndo(null),Math.max(0,Date.parse(undo.expiresAt)-Date.now()));return()=>window.clearTimeout(timer);},[undo]);
+  const visible=filterAdminProjects(data.projects,query,type,status,sort),ids=visible.flatMap(p=>p._id?[p._id]:[]),chosen=ids.filter(id=>selected.has(id));
+  const select=(keys:string[],checked:boolean)=>setSelected(prev=>{const next=new Set(prev);keys.forEach(k=>checked?next.add(k):next.delete(k));return next;});
+  const save=async(draft:object,id?:string)=>{const r=await data.save(draft,id);if('error' in r)return r.error;setDrawer(undefined);setMessage({text:'Project saved. Publishing automatically.'});return null;};
+  const feature=async(p:Project)=>{if(!p._id)return;const r=await data.save({featured:!p.featured},p._id);setMessage('error' in r?{text:r.error,error:true}:{text:'Featured status saved. Publishing automatically.'});};
+  const remove=async()=>{const r=await data.remove(confirm);if('error' in r)setMessage({text:r.error,error:true});else{setUndo(r.data);select(confirm,false);setMessage({text:'Projects deleted.'});}setConfirm([]);};
+  const restore=async()=>{if(!undo)return;const r=await data.restore(undo.token);if('error' in r)setMessage({text:r.error,error:true});else{setUndo(null);setMessage({text:'Projects restored. Publishing automatically.'});}};
+  const selectClass='min-h-11 min-w-0 rounded-lg border border-line-strong bg-surface px-3 text-sm';
+  return <section className="space-y-5">
+    <header className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-3xl font-semibold tracking-tight">Projects <span className="align-middle font-mono text-sm text-ink-muted">{data.loading?'':data.projects.length}</span></h1><p className="text-sm text-ink-muted">Manage projects and editorial case studies.</p></div><Button onClick={()=>setDrawer(null)} disabled={data.busy||data.loading||!!data.error}><Icon name="plus" className="mr-1 h-4 w-4"/>Add project</Button></header>
+    <div className="grid gap-3 rounded-xl border border-line bg-surface p-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_repeat(3,minmax(0,160px))]">
+      <input aria-label="Search projects" placeholder="Search projects..." className={selectClass} value={query} onChange={e=>setQuery(e.target.value)}/>
+      <select aria-label="Filter project type" value={type} onChange={e=>setType(e.target.value)} className={selectClass}><option value="">All types</option>{[...new Set([...data.types.map(t=>t.key),...data.projects.flatMap(p=>p.projectTypes)])].map(t=><option key={t} value={t}>{data.types.find(x=>x.key===t)?.label??t}</option>)}</select>
+      <select aria-label="Filter project status" value={status} onChange={e=>setStatus(e.target.value)} className={selectClass}><option value="">All statuses</option>{[...new Set(data.projects.map(projectStatus))].sort().map(s=><option key={s}>{s}</option>)}</select>
+      <select aria-label="Sort projects" value={sort} onChange={e=>setSort(e.target.value)} className={selectClass}><option value="recent">Newest first</option><option value="name">Name A–Z</option><option value="featured">Featured first</option></select>
     </div>
-  );
+    {(message||undo)&&<div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface p-3"><p role={message?.error?'alert':'status'} className={message?.error?'text-status-danger':'text-sm'}>{message?.text??'Recently deleted projects'}</p>{undo&&<Button variant="secondary" disabled={data.busy} onClick={()=>void restore()}>Undo delete ({undo.count})</Button>}{message&&<Button variant="secondary" onClick={()=>setMessage(null)}>Dismiss</Button>}</div>}
+    <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm text-ink-muted">{visible.length} shown</p>{ids.length>0&&<div className="flex flex-wrap gap-2"><Button size="sm" variant="secondary" disabled={data.busy} onClick={()=>select(ids,chosen.length!==ids.length)}>{chosen.length===ids.length?'Clear selection':'Select shown'}</Button>{chosen.length>0&&<Button size="sm" variant="danger" disabled={data.busy} onClick={()=>setConfirm(chosen)}>Delete selected ({chosen.length})</Button>}</div>}</div>
+    {data.loading&&!data.projects.length?<State kind="loading" title="Loading projects"/>:data.error?<State kind="error" title="Projects unavailable" description={data.error} onRetry={()=>void data.refresh()}/>:!visible.length?<State kind="empty" title={data.projects.length?'No projects match':'No projects yet'}/>:<ProjectsTable projects={visible} types={data.types} selected={selected} busy={data.busy} onSelect={id=>select([id],!selected.has(id))} onEdit={setDrawer} onFeature={p=>void feature(p)} onDelete={setConfirm}/>}
+    {drawer!==undefined&&<ProjectDrawer key={drawer?._id??'new'} project={drawer} types={data.types} busy={data.busy} onClose={()=>setDrawer(undefined)} onSave={save}/>}
+    <ConfirmDialog open={!!confirm.length} title="Delete projects?" description={`Remove ${confirm.length} project(s). Undo is available for 10 minutes.`} confirmLabel="Delete" busy={data.busy} onCancel={()=>setConfirm([])} onConfirm={()=>void remove()}/>
+  </section>;
 }

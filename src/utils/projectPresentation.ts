@@ -50,3 +50,6 @@ export function formatProjectDate(value: Date | string | undefined): string | un
   const date = new Date(value);
   return Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(date) : undefined;
 }
+
+export function projectTypeLabel(project:Project,key:string){return project.projectTypeLabels?.find(t=>t.key===key)?.label??key;}
+export function isFeaturedProject(project:Project){return isPublicProject(project)&&project.featured===true;}
