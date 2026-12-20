@@ -19,7 +19,7 @@ export function Button({
   ...props
 }: ButtonProps) {
   const baseStyles =
-    'inline-flex items-center justify-center font-medium rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed';
+    'inline-flex items-center justify-center font-semibold rounded-lg min-h-[44px] motion-safe:transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
   
   const sizeStyles = {
     sm: 'px-3 py-1.5 text-sm',
@@ -31,18 +31,19 @@ export function Button({
     primary: 'button-primary',
     secondary: 'button-secondary',
     danger:
-      'bg-red-500/10 text-red-500 hover:bg-red-500/20 active:bg-red-500/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/40'
+      'border border-status-danger bg-surface text-status-danger hover:bg-surface-raised'
   };
 
   return (
     <button
       className={`${baseStyles} ${sizeStyles[size]} ${variantStyles[variant]} ${className}`}
       disabled={isLoading || disabled}
+      aria-busy={isLoading || undefined}
       {...props}
     >
       {isLoading ? (
         <>
-          <LoadingSpinner size="sm" className="mr-2" />
+          <LoadingSpinner decorative size="sm" className="mr-2" />
           <span>{loadingText || children}</span>
         </>
       ) : (

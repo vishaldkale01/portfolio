@@ -14,8 +14,50 @@ body {
 }
 
 @layer base {
+  :root {
+    color-scheme: light;
+    --canvas: 244 247 251;
+    --surface: 255 255 255;
+    --raised: 232 238 246;
+    --ink: 20 33 52;
+    --muted: 73 89 111;
+    --line: 211 220 232;
+    --line-strong: 105 122 147;
+    --action: 29 78 216;
+    --action-hover: 30 64 175;
+    --action-text: 29 78 216;
+    --action-on: 255 255 255;
+    --success: 4 104 74;
+    --warning: 134 76 9;
+    --danger: 178 35 46;
+    --focus: 29 78 216;
+  }
+  :root.dark {
+    color-scheme: dark;
+    --canvas: 12 18 28;
+    --surface: 19 28 42;
+    --raised: 29 41 58;
+    --ink: 232 239 249;
+    --muted: 164 180 202;
+    --line: 49 65 88;
+    --line-strong: 111 133 160;
+    --action: 131 174 255;
+    --action-hover: 165 195 255;
+    --action-text: 148 188 255;
+    --action-on: 12 24 48;
+    --success: 110 231 183;
+    --warning: 250 204 112;
+    --danger: 255 151 157;
+    --focus: 148 188 255;
+  }
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-focus;
+  }
+  ::selection {
+    @apply bg-action text-action-on;
+  }
   body {
-    @apply bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-gray-100 font-sans;
+    @apply bg-canvas text-ink font-sans antialiased;
   }
 
   h1,
@@ -24,7 +66,7 @@ body {
   h4,
   h5,
   h6 {
-    @apply font-mono;
+    @apply font-sans tracking-tight;
   }
 
   code {
@@ -44,38 +86,34 @@ body {
   input,
   textarea,
   select {
-    @apply bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary dark:focus:border-primary transition-all duration-200;
+    @apply bg-surface border border-line-strong rounded-lg px-4 py-2 focus-visible:outline-focus focus:border-focus motion-safe:transition-colors;
   }
 
   /* Ensure buttons are visible and interactive */
   button {
-    @apply relative z-10 cursor-pointer hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply relative z-10 cursor-pointer motion-safe:transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
   }
 }
 
 @layer components {
   .card {
-    @apply relative overflow-hidden rounded-lg bg-white dark:bg-gray-800 p-6 border border-gray-200/70 dark:border-gray-700/70 shadow-md transition-all duration-300 hover:shadow-lg dark:shadow-gray-900/30;
-  }
-
-  .card::before {
-    @apply content-[''] absolute inset-0 bg-gradient-to-r from-primary to-secondary opacity-0 transition-opacity duration-300 -z-10;
+    @apply relative overflow-hidden rounded-xl bg-surface p-6 border border-line shadow-sm;
   }
 
   .tech-card {
-    @apply card backdrop-blur-sm bg-white/70 dark:bg-gray-800/70;
+    @apply card;
   }
 
   .button-primary {
-    @apply relative z-10 px-5 py-2.5 bg-gradient-to-r from-primary to-secondary text-white rounded-lg hover:from-primary-dark hover:to-secondary-dark transition-all duration-300 shadow-md hover:shadow-lg hover:shadow-primary/20 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none;
+    @apply relative z-10 inline-flex items-center justify-center rounded-lg bg-action text-action-on font-semibold px-5 py-2.5 min-h-[44px] hover:bg-action-hover motion-safe:transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
   .button-secondary {
-    @apply relative z-10 px-5 py-2.5 bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 transition-all duration-300 border border-gray-200 dark:border-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply relative z-10 inline-flex items-center justify-center rounded-lg bg-surface text-ink font-semibold px-5 py-2.5 min-h-[44px] border border-line-strong hover:bg-surface-raised motion-safe:transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
   .section-title {
-    @apply text-3xl md:text-4xl font-mono font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-secondary relative after:content-[''] after:absolute after:-bottom-2 after:left-0 after:w-20 after:h-1 after:bg-gradient-to-r after:from-primary after:to-secondary;
+    @apply text-3xl md:text-4xl font-sans font-semibold tracking-tight text-ink;
   }
 
   .section-shell {
@@ -83,7 +121,7 @@ body {
   }
 
   .section-intro {
-    @apply text-lg md:text-xl text-gray-600 dark:text-gray-400 max-w-3xl mx-auto;
+    @apply text-lg md:text-xl text-ink-muted max-w-3xl mx-auto;
   }
 
   .input-dark {
@@ -190,4 +228,13 @@ body {
 /* Code block styling */
 pre {
   @apply p-4 rounded-lg bg-gray-100 dark:bg-gray-800 font-code text-sm overflow-x-auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

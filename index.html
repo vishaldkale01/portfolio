@@ -14,6 +14,14 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Vishal Kale | Backend Developer" />
     <meta name="twitter:description" content="Portfolio of Vishal Kale featuring backend engineering, projects, and experience." />
+    <script>
+      (() => {
+        let saved;
+        try { saved = localStorage.getItem('theme'); } catch {}
+        const dark = saved === 'dark' || (saved !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.classList.toggle('dark', dark);
+      })();
+    </script>
     <title>Vishal Kale | Backend Developer</title>
   </head>
   <body>
