@@ -13,7 +13,7 @@ export function issueGroup(status:LearningTask['status']):IssueGroup {
   }
 }
 export function learningView(value:string|null):LearningView {
-  return value==='projects'||value==='backlog'||value==='archive'?value:'issues';
+  return value==='board'||value==='projects'||value==='backlog'||value==='archive'?value:'issues';
 }
 export function issueReference(id:string){return 'LRN-'+id.slice(-8).toUpperCase();}
 export function plainLearningText(value?:string){
@@ -34,6 +34,8 @@ export function filterIssues(issues:LearningIssue[],filters:LearningFilters){
     if(filters.view==='archive'?!archived:archived)return false;
     if(filters.view==='backlog'&&issue.group!=='backlog')return false;
     if(filters.projectId&&issue.plan._id!==filters.projectId)return false;
+    if(filters.milestoneId&&(issue.task.phaseId??'')!== (filters.milestoneId==='unassigned'?'':filters.milestoneId))return false;
+    if(filters.label&&!(issue.task.labels??[]).includes(filters.label))return false;
     if(filters.group!=='all'&&issue.group!==filters.group)return false;
     if(filters.priority!=='all'&&(issue.task.priority??'unset')!==filters.priority)return false;
     const text=[issue.task.title,issue.reference,issue.task._id,issue.plan.title,issue.milestone,...(issue.task.labels??[])].join(' ').toLocaleLowerCase();
@@ -67,4 +69,12 @@ export async function loadLearningProjects(plans:LearningPlan[],load:(id:string)
 
 export function groupStatus(group:IssueGroup):LearningTask['status'] {
   return ({backlog:'pending',todo:'not-started','in-progress':'in-progress',done:'completed'} as const)[group];
+}
+
+export const boardGroups:readonly IssueGroup[]=['backlog','todo','in-progress','done'];
+export function boardColumns(issues:LearningIssue[]){
+  return boardGroups.map(group=>({group,issues:issues.filter(issue=>issue.group===group&&issue.plan.status!=='archived')}));
+}
+export function boardMove(issues:LearningIssue[],id:string,group:IssueGroup){
+  return issues.find(issue=>issue.task._id===id&&issue.group!==group&&issue.plan.status!=='archived');
 }
