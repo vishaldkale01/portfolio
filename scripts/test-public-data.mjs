@@ -1,4 +1,4 @@
-/* global process, console, URL */
+/* global process, URL */
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync,writeFileSync,readFileSync,mkdirSync,rmSync} from 'node:fs';
