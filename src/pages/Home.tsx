@@ -37,8 +37,8 @@ export function Home() {
 
   const projectFeedback = showProjects && projects.state.status !== 'success'
     ? <SectionFeedback label="Projects" status={projects.state.status} retry={projects.retry} />
-    : showProjects && !projectData.some((project) => project.isCurrentProject)
-      ? <SectionFeedback label="Projects" status="empty">No current projects to display.</SectionFeedback>
+    : showProjects && !projectData.some((project) => project.isCurrentProject || project.featured===true)
+      ? <SectionFeedback label="Projects" status="empty">No current or featured projects to display.</SectionFeedback>
       : undefined;
   const experienceFeedback = showExperiences && experiences.state.status !== 'success'
     ? <SectionFeedback label="Experience" status={experiences.state.status} retry={experiences.retry} />

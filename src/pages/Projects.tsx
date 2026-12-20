@@ -42,7 +42,7 @@ export function Projects() {
         <div role="group" aria-label="Filter project catalog" className="mt-5 flex flex-wrap gap-2">
           {filters.map(filter => (
             <button type="button" key={filter} aria-pressed={selected === filter} onClick={() => setActiveFilter(filter)}
-              className={`min-h-[44px] rounded-lg border px-3 text-sm font-semibold motion-safe:transition-colors ${selected === filter ? 'border-action bg-action text-action-on' : 'border-line-strong bg-surface text-ink hover:bg-surface-raised'}`}>{filterLabel(filter)}</button>
+              className={`min-h-[44px] rounded-lg border px-3 text-sm font-semibold motion-safe:transition-colors ${selected === filter ? 'border-action bg-action text-action-on' : 'border-line-strong bg-surface text-ink hover:bg-surface-raised'}`}>{projects.flatMap(p=>p.projectTypeLabels??[]).find(t=>t.key===filter)?.label??filterLabel(filter)}</button>
           ))}
         </div>
         <div className="mt-6">

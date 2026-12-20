@@ -1,4 +1,5 @@
-export type ProjectType = 'backend' | 'frontend' | 'fullstack' | 'ai' | 'mobile';
+import type {ProjectCaseStudy} from './adminProjects';
+export type ProjectType = string;
 
 export interface Project {
   _id?: string;
@@ -10,6 +11,12 @@ export interface Project {
   endDate?: Date;
   isCurrentProject: boolean;
   slug?: string;
+  status?: string;
+  featured?: boolean;
+  imageUrl?: string;
+  tags?: string[];
+  caseStudy?: ProjectCaseStudy | null;
+  projectTypeLabels?: {key:string;label:string}[];
   githubUrl?: string;
   liveUrl?: string;
   githubLink?: string;

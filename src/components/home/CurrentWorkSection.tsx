@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { Project, Experience } from '../../types';
 import { Tag } from '../ui/Tag';
-import { projectPath } from '../../utils/projectPresentation';
+import { projectPath, projectTypeLabel, isFeaturedProject } from '../../utils/projectPresentation';
 import { EngineeringHighlights } from './EngineeringHighlights';
 
 interface CurrentWorkSectionProps {
@@ -16,7 +16,7 @@ interface CurrentWorkSectionProps {
 
 export function CurrentWorkSection({ projects, experiences, showProjects, showExperiences, projectFeedback, experienceFeedback }: CurrentWorkSectionProps) {
   const currentExperiences = experiences.filter(exp => exp.isCurrentRole);
-  const currentProjects = projects.filter(p => p.isCurrentProject);
+  const currentProjects = projects.filter(p => p.isCurrentProject || isFeaturedProject(p));
   return (
     <>
       {showProjects && <section aria-labelledby="projects-title" id="projects" className="border-y border-line bg-canvas">
@@ -26,12 +26,12 @@ export function CurrentWorkSection({ projects, experiences, showProjects, showEx
             <Link to="/projects" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-action-text underline underline-offset-4">All projects →</Link>
           </div>
           <EngineeringHighlights />
-          <h3 className="mb-4 mt-8 text-lg font-semibold text-ink">Current portfolio projects</h3>
+          <h3 className="mb-4 mt-8 text-lg font-semibold text-ink">Current & featured portfolio projects</h3>
           {projectFeedback || <div className="grid gap-3 md:grid-cols-2">
             {currentProjects.map(project => <article key={project._id ?? project.title} className="rounded-xl border border-line bg-surface p-5">
               <h4 className="text-lg font-semibold text-ink">{projectPath(project) ? <Link to={projectPath(project)!} className="hover:text-action-text hover:underline">{project.title}</Link> : project.title}</h4>
               <p className="mt-2 text-sm leading-relaxed text-ink-muted">{project.description}</p>
-              <div className="mt-4 flex flex-wrap gap-2">{project.projectTypes.map(type => <Tag key={type} tone="info">{type}</Tag>)}{project.techStack.map((tech, i) => <Tag key={`${tech}-${i}`}>{tech}</Tag>)}</div>
+              <div className="mt-4 flex flex-wrap gap-2">{project.projectTypes.map(type => <Tag key={type} tone="info">{projectTypeLabel(project,type)}</Tag>)}{project.techStack.map((tech, i) => <Tag key={`${tech}-${i}`}>{tech}</Tag>)}</div>
             </article>)}
           </div>}
         </div>

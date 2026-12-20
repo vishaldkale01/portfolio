@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { Project } from '../../types';
-import { formatProjectDate, projectLinks, projectPath } from '../../utils/projectPresentation';
+import { formatProjectDate, projectLinks, projectPath, projectTypeLabel } from '../../utils/projectPresentation';
 import { Tag } from '../ui/Tag';
 
 export function ProjectCard({ project }: { project: Project }) {
@@ -9,8 +9,9 @@ export function ProjectCard({ project }: { project: Project }) {
   return (
     <article className="flex min-w-0 flex-col rounded-xl border border-line bg-surface p-5 sm:p-6">
       <div className="flex flex-wrap items-center gap-2">
+        {project.featured && <Tag tone="info">Featured</Tag>}
         {project.isCurrentProject && <Tag tone="success">Current project</Tag>}
-        {project.projectTypes.map(type => <Tag key={type} tone="info">{type}</Tag>)}
+        {project.projectTypes.map(type => <Tag key={type} tone="info">{projectTypeLabel(project,type)}</Tag>)}
         {date && <span className="ml-auto text-xs text-ink-muted">{date}</span>}
       </div>
       <h3 className="mt-4 break-words text-xl font-semibold tracking-tight text-ink">{path ? <Link to={path} className="rounded hover:text-action-text hover:underline">{project.title}</Link> : project.title}</h3>

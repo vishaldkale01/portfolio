@@ -10,7 +10,7 @@ import {Drawer} from './Drawer';
 import {CommandPalette} from './CommandPalette';
 
 const themeScope='dark:[--canvas:11_17_32] dark:[--surface:21_31_48] dark:[--raised:28_43_62] dark:[--line:42_57_81] dark:[--line-strong:75_96_125] dark:[--action:94_234_212] dark:[--action-text:94_234_212] dark:[--action-hover:153_246_228] dark:[--action-on:9_38_36] dark:[--focus:96_165_250]';
-export function AdminShell({active,items,pending,publication,onSelect,onAddSkill,children}:{active:AdminSection;items:AdminDestination[];pending?:number;publication:Publication;onSelect:(section:AdminSection)=>void;onAddSkill:()=>void}&PropsWithChildren){
+export function AdminShell({active,items,pending,publication,onSelect,onAddSkill,onAddProject,children}:{active:AdminSection;items:AdminDestination[];pending?:number;publication:Publication;onSelect:(section:AdminSection)=>void;onAddSkill:()=>void;onAddProject:()=>void}&PropsWithChildren){
   const [collapsed,setCollapsed]=useState(false);
   const [menu,setMenu]=useState(false);
   const [palette,setPalette]=useState(false);
@@ -27,7 +27,7 @@ export function AdminShell({active,items,pending,publication,onSelect,onAddSkill
   },[]);
   const commands:AdminCommand[]=[...items.map(item=>({id:item.id,label:`Go to ${item.label}`,description:'Navigation',icon:item.icon,run:()=>choose(item.id)})),
     {id:'add-skill',label:'Add skill',description:'Content',icon:'plus',run:()=>{setMenu(false);onAddSkill();}},
-    {id:'add-project',label:'Add project',description:'Content',icon:'plus',run:()=>choose('projects')},
+    {id:'add-project',label:'Add project',description:'Content',icon:'plus',run:()=>{setMenu(false);onAddProject();}},
     {id:'add-experience',label:'Add experience',description:'Content',icon:'plus',run:()=>choose('experiences')},
     {id:'publish',label:'Publish now',description:'Public snapshot',icon:'publish',run:()=>{if(!publication.submitting)void publication.publish();}},
     {id:'portfolio',label:'View portfolio',icon:'external',run:()=>navigate('/')},
