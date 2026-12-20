@@ -1,343 +1,81 @@
-import { useState, useEffect, useCallback } from 'react';
-import { motion } from 'framer-motion';
-import { useTheme } from '../context/ThemeContext';
-import { Button } from './Button';
-import { api } from '../utils/api';
+import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
+import {api} from '../utils/api';
+import {useAdmin} from '../context/AdminContext';
+import type {AdminAccountSettings} from '../types/adminSettings';
+import {Button} from './Button';
+import {Field} from './ui/Field';
+import {State} from './ui/State';
+import {Toast} from './ui/Toast';
+import {SettingsCard} from './admin/settings/SettingsCard';
+import {ConfirmDialog} from './admin/ui/ConfirmDialog';
 
-interface AdminSettingsData {
-  email: string;
-  username: string;
-  loginType: 'password' | 'otp';
-}
-
-export function AdminSettings() {
-  const { theme } = useTheme();
-  const [adminData, setAdminData] = useState<AdminSettingsData>({
-    email: '',
-    username: '',
-    loginType: 'password'
-  });
-  const [emailData, setEmailData] = useState({ email: '', password: '' });
-  const [passwordData, setPasswordData] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
-  const [selectedLoginType, setSelectedLoginType] = useState<'password' | 'otp'>('password');
-  
-  const [emailLoading, setEmailLoading] = useState(false);
-  const [passwordLoading, setPasswordLoading] = useState(false);
-  const [loginTypeLoading, setLoginTypeLoading] = useState(false);
-  
-  const [emailError, setEmailError] = useState<string | null>(null);
-  const [passwordError, setPasswordError] = useState<string | null>(null);
-  const [loginTypeError, setLoginTypeError] = useState<string | null>(null);
-  
-  const [emailSuccess, setEmailSuccess] = useState<string | null>(null);
-  const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null);
-  const [loginTypeSuccess, setLoginTypeSuccess] = useState<string | null>(null);
-
-  const fetchAdminSettings = useCallback(async () => {
-    try {
-      const response = await api.get<{ email: string; username: string; loginType: 'password' | 'otp' }>('/admin/settings');
-      if ('data' in response && response.data) {
-        setAdminData(response.data);
-        setSelectedLoginType(response.data.loginType);
-        setEmailData((prev) => ({ ...prev, email: response.data.email }));
-      }
-    } catch (error) {
-      console.error('Failed to fetch admin settings:', error);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchAdminSettings();
-  }, [fetchAdminSettings]);
-
-  const handleUpdateEmail = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setEmailLoading(true);
-    setEmailError(null);
-    setEmailSuccess(null);
-
-    try {
-      const response = await api.put<{ message: string }>('/admin/update-email', emailData);
-      if ('error' in response) {
-        setEmailError(response.error);
-      } else {
-        setEmailSuccess('Email updated successfully!');
-        setEmailData({ email: emailData.email, password: '' });
-        fetchAdminSettings();
-      }
-    } catch (error) {
-      setEmailError('Failed to update email');
-    } finally {
-      setEmailLoading(false);
-      setTimeout(() => {
-        setEmailError(null);
-        setEmailSuccess(null);
-      }, 3000);
-    }
-  };
-
-  const handleUpdatePassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setPasswordLoading(true);
-    setPasswordError(null);
-    setPasswordSuccess(null);
-
-    if (passwordData.newPassword !== passwordData.confirmPassword) {
-      setPasswordError('Passwords do not match');
-      setPasswordLoading(false);
-      setTimeout(() => setPasswordError(null), 3000);
-      return;
-    }
-
-    try {
-      const response = await api.put<{ message: string }>('/admin/update-password', {
-        currentPassword: passwordData.currentPassword,
-        newPassword: passwordData.newPassword
-      });
-      
-      if ('error' in response) {
-        setPasswordError(response.error);
-      } else {
-        setPasswordSuccess('Password updated successfully!');
-        setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' });
-      }
-    } catch (error) {
-      setPasswordError('Failed to update password');
-    } finally {
-      setPasswordLoading(false);
-      setTimeout(() => {
-        setPasswordError(null);
-        setPasswordSuccess(null);
-      }, 3000);
-    }
-  };
-
-  const handleUpdateLoginType = async () => {
-    setLoginTypeLoading(true);
-    setLoginTypeError(null);
-    setLoginTypeSuccess(null);
-
-    try {
-      const response = await api.put<{ message: string; loginType: 'password' | 'otp' }>('/admin/update-login-type', {
-        loginType: selectedLoginType
-      });
-      
-      if ('error' in response) {
-        setLoginTypeError(response.error);
-      } else {
-        setLoginTypeSuccess('Login type updated successfully!');
-        fetchAdminSettings();
-      }
-    } catch (error) {
-      setLoginTypeError('Failed to update login type');
-    } finally {
-      setLoginTypeLoading(false);
-      setTimeout(() => {
-        setLoginTypeError(null);
-        setLoginTypeSuccess(null);
-      }, 3000);
-    }
-  };
-
-  return (
-    <div className="space-y-6">
-      {/* Update Email */}
-      <div>
-        <h3 className={`text-lg font-semibold ${theme === 'dark' ? 'text-gray-200' : 'text-gray-800'} mb-3`}>
-          Update Email
-        </h3>
-        {emailError && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-red-500/10 border border-red-500/30 text-red-400 p-3 rounded-lg mb-3 text-sm">
-            {emailError}
-          </motion.div>
-        )}
-        {emailSuccess && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-green-500/10 border border-green-500/30 text-green-400 p-3 rounded-lg mb-3 text-sm">
-            {emailSuccess}
-          </motion.div>
-        )}
-        <form onSubmit={handleUpdateEmail} className="space-y-3">
-          <div>
-            <label className={`block text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-              New Email
-            </label>
-            <input
-              type="email"
-              value={emailData.email}
-              onChange={(e) => setEmailData({ ...emailData, email: e.target.value })}
-              className={`w-full p-3 ${theme === 'dark' ? 'bg-black/50 text-gray-300' : 'bg-white text-gray-900'} border border-blue-500/30 rounded-lg focus:border-blue-400 focus:ring-1 focus:ring-blue-400`}
-              required
-            />
-          </div>
-          <div>
-            <label className={`block text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-              Current Password (for verification)
-            </label>
-            <input
-              type="password"
-              value={emailData.password}
-              onChange={(e) => setEmailData({ ...emailData, password: e.target.value })}
-              className={`w-full p-3 ${theme === 'dark' ? 'bg-black/50 text-gray-300' : 'bg-white text-gray-900'} border border-blue-500/30 rounded-lg focus:border-blue-400 focus:ring-1 focus:ring-blue-400`}
-              required
-            />
-          </div>
-          <Button type="submit" isLoading={emailLoading} loadingText="Updating...">
-            Update Email
-          </Button>
-        </form>
-      </div>
-
-      {/* Update Password */}
-      <div>
-        <h3 className={`text-lg font-semibold ${theme === 'dark' ? 'text-gray-200' : 'text-gray-800'} mb-3`}>
-          Update Password
-        </h3>
-        {passwordError && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-red-500/10 border border-red-500/30 text-red-400 p-3 rounded-lg mb-3 text-sm">
-            {passwordError}
-          </motion.div>
-        )}
-        {passwordSuccess && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-green-500/10 border border-green-500/30 text-green-400 p-3 rounded-lg mb-3 text-sm">
-            {passwordSuccess}
-          </motion.div>
-        )}
-        <form onSubmit={handleUpdatePassword} className="space-y-3">
-          <div>
-            <label className={`block text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-              Current Password
-            </label>
-            <input
-              type="password"
-              value={passwordData.currentPassword}
-              onChange={(e) => setPasswordData({ ...passwordData, currentPassword: e.target.value })}
-              className={`w-full p-3 ${theme === 'dark' ? 'bg-black/50 text-gray-300' : 'bg-white text-gray-900'} border border-blue-500/30 rounded-lg focus:border-blue-400 focus:ring-1 focus:ring-blue-400`}
-              required
-            />
-          </div>
-          <div>
-            <label className={`block text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-              New Password
-            </label>
-            <input
-              type="password"
-              value={passwordData.newPassword}
-              onChange={(e) => setPasswordData({ ...passwordData, newPassword: e.target.value })}
-              className={`w-full p-3 ${theme === 'dark' ? 'bg-black/50 text-gray-300' : 'bg-white text-gray-900'} border border-blue-500/30 rounded-lg focus:border-blue-400 focus:ring-1 focus:ring-blue-400`}
-              required
-              minLength={6}
-            />
-          </div>
-          <div>
-            <label className={`block text-sm font-medium ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'} mb-1`}>
-              Confirm New Password
-            </label>
-            <input
-              type="password"
-              value={passwordData.confirmPassword}
-              onChange={(e) => setPasswordData({ ...passwordData, confirmPassword: e.target.value })}
-              className={`w-full p-3 ${theme === 'dark' ? 'bg-black/50 text-gray-300' : 'bg-white text-gray-900'} border border-blue-500/30 rounded-lg focus:border-blue-400 focus:ring-1 focus:ring-blue-400`}
-              required
-              minLength={6}
-            />
-          </div>
-          <Button type="submit" isLoading={passwordLoading} loadingText="Updating...">
-            Update Password
-          </Button>
-        </form>
-      </div>
-
-      {/* Login Type Selection */}
-      <div>
-        <h3 className={`text-lg font-semibold ${theme === 'dark' ? 'text-gray-200' : 'text-gray-800'} mb-4`}>
-          Login Preference
-        </h3>
-        {loginTypeError && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-red-500/10 border border-red-500/30 text-red-400 p-3 rounded-lg mb-3 text-sm">
-            {loginTypeError}
-          </motion.div>
-        )}
-        {loginTypeSuccess && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-green-500/10 border border-green-500/30 text-green-400 p-3 rounded-lg mb-3 text-sm">
-            {loginTypeSuccess}
-          </motion.div>
-        )}
-        
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-          {/* Password Option */}
-          <div 
-            onClick={() => setSelectedLoginType('password')}
-            className={`relative p-4 rounded-xl border-2 cursor-pointer transition-all duration-200 ${
-              selectedLoginType === 'password' 
-                ? 'border-blue-500 bg-blue-500/10' 
-                : `${theme === 'dark' ? 'border-gray-700 bg-gray-800/50' : 'border-gray-200 bg-gray-50'} hover:border-blue-500/50`
-            }`}
-          >
-            <div className="flex items-start space-x-3">
-              <div className={`p-2 rounded-lg ${selectedLoginType === 'password' ? 'bg-blue-500 text-white' : 'bg-gray-200 text-gray-500 dark:bg-gray-700'}`}>
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                </svg>
-              </div>
-              <div>
-                <h4 className={`font-medium ${theme === 'dark' ? 'text-gray-200' : 'text-gray-900'}`}>Password Login</h4>
-                <p className={`text-sm mt-1 ${theme === 'dark' ? 'text-gray-400' : 'text-gray-500'}`}>
-                  Traditional authentication using your email and a secure password.
-                </p>
-              </div>
-            </div>
-            {selectedLoginType === 'password' && (
-              <div className="absolute top-4 right-4 text-blue-500">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                </svg>
-              </div>
-            )}
-          </div>
-
-          {/* OTP Option */}
-          <div 
-            onClick={() => setSelectedLoginType('otp')}
-            className={`relative p-4 rounded-xl border-2 cursor-pointer transition-all duration-200 ${
-              selectedLoginType === 'otp' 
-                ? 'border-blue-500 bg-blue-500/10' 
-                : `${theme === 'dark' ? 'border-gray-700 bg-gray-800/50' : 'border-gray-200 bg-gray-50'} hover:border-blue-500/50`
-            }`}
-          >
-            <div className="flex items-start space-x-3">
-              <div className={`p-2 rounded-lg ${selectedLoginType === 'otp' ? 'bg-blue-500 text-white' : 'bg-gray-200 text-gray-500 dark:bg-gray-700'}`}>
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                </svg>
-              </div>
-              <div>
-                <h4 className={`font-medium ${theme === 'dark' ? 'text-gray-200' : 'text-gray-900'}`}>OTP Verification</h4>
-                <p className={`text-sm mt-1 ${theme === 'dark' ? 'text-gray-400' : 'text-gray-500'}`}>
-                  Enhanced security using a one-time code sent to your email address.
-                </p>
-              </div>
-            </div>
-            {selectedLoginType === 'otp' && (
-              <div className="absolute top-4 right-4 text-blue-500">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                </svg>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {selectedLoginType !== adminData.loginType && (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
-            <Button onClick={handleUpdateLoginType} isLoading={loginTypeLoading} loadingText="Updating..." className="w-full md:w-auto">
-              Save Preference
-            </Button>
-          </motion.div>
-        )}
-      </div>
-    </div>
-  );
+type Action='email'|'password'|'preference';
+export function AdminSettings({onDirtyChange}:{onDirtyChange?:(value:boolean)=>void}){
+ const {logout}=useAdmin();
+ const [account,setAccount]=useState<AdminAccountSettings|null>(null),[loading,setLoading]=useState(true),[loadError,setLoadError]=useState<string|null>(null);
+ const [email,setEmail]=useState(''),[emailPassword,setEmailPassword]=useState(''),[currentPassword,setCurrentPassword]=useState(''),[newPassword,setNewPassword]=useState(''),[confirmPassword,setConfirmPassword]=useState('');
+ const [preference,setPreference]=useState<AdminAccountSettings['loginType']>('password'),[action,setAction]=useState<Action|null>(null),[busy,setBusy]=useState(false);
+ const [notice,setNotice]=useState<{text:string;error?:boolean}|null>(null);
+ const alive=useRef(false),lock=useRef(false);
+ const load=useCallback(async()=>{
+  setLoading(true);setLoadError(null);
+  const r=await api.getLive<AdminAccountSettings>('/admin/settings');
+  if(!alive.current)return;
+  if('error' in r)setLoadError(r.error);else{setAccount(r.data);setEmail(r.data.email);setPreference(r.data.loginType);}
+  setLoading(false);
+ },[]);
+ useEffect(()=>{alive.current=true;void load();return()=>{alive.current=false;};},[load]);
+ const dirty=!!(account&&(email!==account.email||emailPassword||currentPassword||newPassword||confirmPassword||preference!==account.loginType));
+ useEffect(()=>{onDirtyChange?.(dirty||busy);return()=>onDirtyChange?.(false);},[dirty,busy,onDirtyChange]);
+ const prepare=(e:FormEvent,kind:Action)=>{
+  e.preventDefault();setNotice(null);
+  if(kind==='password'&&(newPassword.length<16||newPassword!==confirmPassword)){setNotice({text:newPassword.length<16?'Use at least 16 characters.':'New passwords do not match.',error:true});return;}
+  setAction(kind);
+ };
+ const submit=async()=>{
+  if(!action||lock.current)return;
+  lock.current=true;setBusy(true);setNotice(null);
+  try{
+   const r=action==='email'?await api.put('/admin/update-email',{email,password:emailPassword}):action==='password'?await api.put('/admin/update-password',{currentPassword,newPassword}):await api.put('/admin/update-login-type',{loginType:preference});
+   if(!alive.current)return;
+   setAction(null);
+   if('error' in r){setNotice({text:r.error,error:true});return;}
+   if(action==='password'){setCurrentPassword('');setNewPassword('');setConfirmPassword('');logout();return;}
+   setNotice({text:action==='email'?'Login email updated.':'Login preference saved.'});
+   if(action==='email'){setEmailPassword('');setAccount(prev=>prev?{...prev,email:email.trim().toLowerCase()}:prev);setEmail(email.trim().toLowerCase());}
+   else setAccount(prev=>prev?{...prev,loginType:preference}:prev);
+  }finally{lock.current=false;if(alive.current)setBusy(false);}
+ };
+ if(loading)return <State kind="loading" title="Loading account settings"/>;
+ if(loadError||!account)return <State kind="error" title="Account settings unavailable" description={loadError??'No account data returned'} onRetry={()=>void load()}/>;
+ return <div className="space-y-4">
+  <SettingsCard id="account" title="Account security" description="Private credentials are never included in the public snapshot.">
+   <div className="grid gap-2 sm:grid-cols-2"><div><p className="text-xs text-ink-muted">Username</p><p className="break-words text-sm font-semibold">{account.username}</p></div><div><p className="text-xs text-ink-muted">Login email</p><p className="break-all text-sm font-semibold">{account.email}</p></div></div>
+   {notice&&<Toast message={notice.text} tone={notice.error?'danger':'success'} onDismiss={()=>setNotice(null)}/>}
+   <form onSubmit={e=>prepare(e,'email')} className="space-y-3 border-t border-line pt-4">
+    <h3 className="font-semibold">Change login email</h3>
+    <fieldset disabled={busy} className="space-y-3">
+     <Field label="New login email" required>{attrs=><input {...attrs} type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} required/>}</Field>
+     <Field label="Current password for email change" required>{attrs=><input {...attrs} type="password" autoComplete="current-password" value={emailPassword} onChange={e=>setEmailPassword(e.target.value)} required/>}</Field>
+     <Button type="submit" variant="secondary" disabled={email===account.email||!emailPassword}>Update email</Button>
+    </fieldset>
+   </form>
+   <form onSubmit={e=>prepare(e,'password')} className="space-y-3 border-t border-line pt-4">
+    <h3 className="font-semibold">Change password</h3><p className="text-sm text-ink-muted">Use at least 16 characters. Saving signs you out of all active sessions.</p>
+    <fieldset disabled={busy} className="space-y-3">
+     <Field label="Current password" required>{attrs=><input {...attrs} type="password" autoComplete="current-password" value={currentPassword} onChange={e=>setCurrentPassword(e.target.value)} required/>}</Field>
+     <Field label="New password" required>{attrs=><input {...attrs} type="password" autoComplete="new-password" minLength={16} maxLength={512} value={newPassword} onChange={e=>setNewPassword(e.target.value)} required/>}</Field>
+     <Field label="Confirm new password" required>{attrs=><input {...attrs} type="password" autoComplete="new-password" minLength={16} maxLength={512} value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} required/>}</Field>
+     <Button type="submit" variant="secondary" disabled={!currentPassword||!newPassword||!confirmPassword}>Update password</Button>
+    </fieldset>
+   </form>
+   <form onSubmit={e=>prepare(e,'preference')} className="space-y-3 border-t border-line pt-4">
+    <fieldset disabled={busy} className="space-y-3"><legend className="mb-2 font-semibold">Login preference</legend>
+     <div className="grid gap-2 sm:grid-cols-2">{(['password','otp'] as const).map(value=><label key={value} className="flex min-h-14 items-start gap-3 rounded-lg border border-line p-3"><input type="radio" name="login-preference" value={value} checked={preference===value} onChange={()=>setPreference(value)} className="mt-1 h-5 w-5 shrink-0 accent-action"/><span><span className="block text-sm font-semibold">{value==='password'?'Password':'Email OTP'}</span><span className="block text-xs text-ink-muted">{value==='password'?'Sign in with your password.':'Requires configured email delivery.'}</span></span></label>)}</div>
+     <Button type="submit" variant="secondary" disabled={preference===account.loginType}>Save login preference</Button>
+    </fieldset>
+   </form>
+  </SettingsCard>
+  <ConfirmDialog open={!!action} title={action==='password'?'Change password?':action==='email'?'Change login email?':'Change login preference?'} description={action==='password'?'This revokes existing sessions and signs you out.':action==='email'?'Your new address will be used for admin login and OTPs.':'Choose how you prefer to sign in. Email OTP requires a working email provider.'} confirmLabel="Confirm change" busy={busy} onCancel={()=>setAction(null)} onConfirm={()=>void submit()}/>
+ </div>;
 }
