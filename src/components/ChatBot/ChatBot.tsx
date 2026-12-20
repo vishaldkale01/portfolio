@@ -6,7 +6,7 @@ import './ChatBot.css';
 const dummyMessages: ChatMessage[] = [
   {
     id: '1',
-    text: '👋 Hi! I\'m your AI assistant. Need any help?',
+    text: 'Hi! This is a simulated chat demo, not a live AI assistant.',
     sender: 'bot',
     timestamp: new Date()
   }
@@ -104,7 +104,7 @@ export const ChatBot: React.FC = () => {
         <button 
           onClick={toggleChat} 
           className={`chat-button ${theme} ${isInitialRender ? 'bounce' : ''}`}
-          aria-label="Open chat"
+          aria-label="Open simulated chat demo"
         >
           <div className="chat-button-content">
             <span className="chat-icon">🤖</span>
@@ -122,8 +122,8 @@ export const ChatBot: React.FC = () => {
             <div className="header-content">
               <span className="bot-avatar">🤖</span>
               <div className="header-text">
-                <h3>AI Assistant</h3>
-                <span className="status">Online</span>
+                <h3>Chat demo</h3>
+                <span className="status">Simulated responses</span>
               </div>
             </div>
             <button 
