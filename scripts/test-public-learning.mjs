@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import ts from 'typescript';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
-const {groupTasks,completion,filterTasks,statusOptions,lessonSections,exercisesFor,newLog,duration}=await import('data:text/javascript;base64,'+Buffer.from(ts.transpileModule(read('src/utils/publicLearning.ts'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText).toString('base64'));
+const {groupTasks,completion,filterTasks,statusOptions,lessonSections,exercisesFor,newLog,duration,isMeaningfulPublicConcept}=await import('data:text/javascript;base64,'+Buffer.from(ts.transpileModule(read('src/utils/publicLearning.ts'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText).toString('base64'));
 const task=(id,status,phaseId,order)=>({_id:id,title:id,status,phaseId,order,createdAt:'2026-01-01'});
 test('grouping preserves unassigned and orphaned topics, ordering and exact completion',()=>{
  const detail={phases:[{_id:'b',order:2},{_id:'a',order:1}],tasks:[task('late','learning','a',3),task('done','completed','a',1),task('loose','pending',undefined,1),task('orphan','revised','missing',2),task('prac','practiced','b',1)]};
@@ -20,6 +20,13 @@ test('actual stored lesson and exercise content is retained; missing content is 
  const input={lessonSections:[{title:'Later',content:'B',order:2},{title:'First',content:'A',order:1}],pythonConcept:'Legacy',tradingConcept:'A',exercises:[{type:'quiz',prompt:'Quiz',order:2},{type:'coding',prompt:'Code',order:1,testCases:[{input:'x',expectedOutput:'y'}]}]};
  assert.deepEqual(lessonSections(input).map(s=>s.content),['A','B','Legacy']);assert.equal(exercisesFor(input)[0].testCases[0].expectedOutput,'y');assert.deepEqual(exercisesFor({}),[]);assert.deepEqual(exercisesFor({exercise:{prompt:'old'}}),[{prompt:'old'}]);
  assert.equal(newLog({confidenceScore:4}).confidenceScore,'4');assert.equal(newLog({}).lessonSummary,'');assert.equal(duration(3660),'1h 1m');
+});
+test('generic lesson labels are not presented as public learning concepts',()=>{
+ assert.equal(isMeaningfulPublicConcept('Concept'),false);
+ assert.equal(isMeaningfulPublicConcept(' Practice   Goal '),false);
+ assert.equal(isMeaningfulPublicConcept('Project Connection'),false);
+ assert.equal(isMeaningfulPublicConcept('Event Loop'),true);
+ assert.equal(isMeaningfulPublicConcept('Closures and lexical scope'),true);
 });
 test('public snapshot lookup, protected writes, real strict gate and safe rich rendering remain wired',()=>{
  const hook=read('src/hooks/usePublicLearning.ts');assert.ok(hook.includes('getPublicSnapshot'));assert.ok(hook.includes('snap.learning.tasks.find'));assert.ok(hook.includes('loadLearningProjects'));
