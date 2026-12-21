@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { api } from '../utils/api';
 import { LoginResponse } from '../types';
+import { beginAdminLogin, captureAdminSession, expireAdminSession, isCurrentAdminSession, replaceAdminToken, setAdminToken } from '../utils/adminSession';
 
 interface AdminContextType {
   isAuthenticated: boolean;
@@ -18,14 +19,12 @@ const AdminContext = createContext<AdminContextType | undefined>(undefined);
 const TOKEN_REFRESH_INTERVAL = 14 * 60 * 1000; // 14 minutes
 
 export function AdminProvider({ children }: { children: React.ReactNode }) {
-  const [isAuthenticated, setIsAuthenticated] = useState(() => {
-    return localStorage.getItem('adminToken') !== null;
-  });
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   const checkAuth = useCallback(async () => {
-    const token = localStorage.getItem('adminToken');
-    if (!token) {
+    const session = captureAdminSession();
+    if (!session.token) {
       setIsAuthenticated(false);
       setIsLoading(false);
       return;
@@ -33,12 +32,13 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
 
     try {
       const response = await api.post<{ valid: boolean }>('/admin/verify', {});
+      if (!isCurrentAdminSession(session)) return;
       if ('error' in response) throw new Error(response.error);
+      if (response.data?.valid !== true) throw new Error('Invalid session');
       setIsAuthenticated(true);
     } catch (error) {
       console.error('Token verification failed:', error);
-      localStorage.removeItem('adminToken');
-      setIsAuthenticated(false);
+      if (expireAdminSession(session)) setIsAuthenticated(false);
     } finally {
       setIsLoading(false);
     }
@@ -49,16 +49,17 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     if (!isAuthenticated) return;
 
     const refreshToken = async () => {
+      const session = captureAdminSession();
+      if (!session.token) return;
       try {
         const response = await api.post<LoginResponse>('/admin/refresh-token', {});
         if ('error' in response) throw new Error(response.error);
         if (!('data' in response) || !response.data?.token) throw new Error('No token received');
         
-        localStorage.setItem('adminToken', response.data.token);
+        replaceAdminToken(session, response.data.token);
       } catch (error) {
         console.error('Token refresh failed:', error);
-        setIsAuthenticated(false);
-        localStorage.removeItem('adminToken');
+        if (expireAdminSession(session)) setIsAuthenticated(false);
       }
     };
 
@@ -70,7 +71,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const handleAuthError = () => {
       setIsAuthenticated(false);
-      localStorage.removeItem('adminToken');
+      setIsLoading(false);
     };
 
     window.addEventListener('auth:expired', handleAuthError);
@@ -83,13 +84,15 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   }, [checkAuth]);
 
   const login = async (email: string, password: string) => {
+    const session = beginAdminLogin();
     try {
       const response = await api.post<LoginResponse>('/admin/login', { email, password });
       if ('error' in response) throw new Error(response.error);
       if (!('data' in response) || !response.data?.token) throw new Error('No token received');
       
-      localStorage.setItem('adminToken', response.data.token);
+      if (!replaceAdminToken(session, response.data.token)) throw new Error('Login session changed. Please try again.');
       setIsAuthenticated(true);
+      setIsLoading(false);
     } catch (error) {
       throw new Error(error instanceof Error ? error.message : 'Login failed');
     }
@@ -105,13 +108,15 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   };
 
   const verifyOTP = async (email: string, otp: string) => {
+    const session = beginAdminLogin();
     try {
       const response = await api.post<LoginResponse>('/admin/verify-otp', { email, otp });
       if ('error' in response) throw new Error(response.error);
       if (!('data' in response) || !response.data?.token) throw new Error('No token received');
       
-      localStorage.setItem('adminToken', response.data.token);
+      if (!replaceAdminToken(session, response.data.token)) throw new Error('Login session changed. Please try again.');
       setIsAuthenticated(true);
+      setIsLoading(false);
     } catch (error) {
       throw new Error(error instanceof Error ? error.message : 'OTP verification failed');
     }
@@ -132,8 +137,9 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = useCallback(() => {
-    localStorage.removeItem('adminToken');
+    setAdminToken(null);
     setIsAuthenticated(false);
+    setIsLoading(false);
   }, []);
 
   return (
