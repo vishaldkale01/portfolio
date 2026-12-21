@@ -1,5 +1,6 @@
 import type { LearningTask } from '../../../utils/learningApi';
 import { safeResourceUrl } from '../../../utils/learningIssueDetail';
+import { isMeaningfulPublicConcept } from '../../../utils/publicLearning';
 import { State } from '../../ui/State';
 
 function plainText(value?: string) {
@@ -28,7 +29,7 @@ export function publicConcepts(task: LearningTask) {
   const sections = [...(task.lessonSections ?? [])]
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
     .map(section => plainText(section.title))
-    .filter(Boolean);
+    .filter(isMeaningfulPublicConcept);
   return [...new Set(sections)].slice(0, 6);
 }
 
