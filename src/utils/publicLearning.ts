@@ -32,6 +32,11 @@ export function dateLabel(value?:string) {
   if(!value || !Number.isFinite(Date.parse(value))) return null;
   return new Date(value).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'});
 }
+const publicConceptPlaceholders = new Set(['concept','key concept','practice goal','project connection']);
+export function isMeaningfulPublicConcept(value?:string) {
+  const normalized=(value??'').trim().toLocaleLowerCase().replace(/\s+/g,' ');
+  return Boolean(normalized) && !publicConceptPlaceholders.has(normalized);
+}
 export function newLog(task:LearningTask):DailyLogDraft {
   return {lessonSummary:'',practiceSummary:'',projectConnection:'',doubts:'',notes:'',confidenceScore:String(Math.min(5,Math.max(1,Math.round(task.confidenceScore??3))))};
 }
