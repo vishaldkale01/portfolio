@@ -1,0 +1,22 @@
+name: Portfolio PR checks
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+        env:
+          VITE_API_URL: https://portfolio-admin-test.vishaldkale01.workers.dev/api
+          VITE_PUBLIC_DATA_URL: https://portfolio-admin-test.vishaldkale01.workers.dev/data/public.json
