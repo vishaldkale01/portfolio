@@ -23,8 +23,9 @@ test('actual stored lesson and exercise content is retained; missing content is 
 });
 test('public snapshot lookup, protected writes, real strict gate and safe rich rendering remain wired',()=>{
  const hook=read('src/hooks/usePublicLearning.ts');assert.ok(hook.includes('getPublicSnapshot'));assert.ok(hook.includes('snap.learning.tasks.find'));assert.ok(hook.includes('loadLearningProjects'));
- const task=read('src/pages/TaskDetail.tsx');assert.ok(task.includes('admin&&<div id="study-controls"'));assert.ok(task.includes('ArrowRight'));assert.ok(task.includes('visited.includes'));
+ const task=read('src/pages/TaskDetail.tsx');assert.ok(task.includes('admin&&<div id="study-controls"'));assert.ok(task.includes('ArrowRight'));assert.ok(task.includes('visited.includes'));assert.ok(task.includes('admin?<StudyLesson task={task}/>:<PublicLearningEvidence task={task}/>'));assert.ok(task.includes("task.totalTimeSpent>0"));
  const content=read('src/components/learning/public/StudyContent.tsx');assert.doesNotMatch(content,/dangerouslySetInnerHTML|DEFAULT_CODE_EXERCISE/);assert.ok(content.includes('safeResourceUrl'));assert.ok(content.includes('blocked.has(tag)'));
+ const evidence=read('src/components/learning/public/PublicLearningEvidence.tsx');assert.doesNotMatch(evidence,/dangerouslySetInnerHTML|pythonConcept|tradingConcept|flashcards|exercises/);assert.ok(evidence.includes('What I learned'));assert.ok(evidence.includes('Key concepts'));assert.ok(evidence.includes('Practical application'));assert.ok(evidence.includes('safeResourceUrl'));
  const discussion=read('src/components/learning/public/StudyDiscussion.tsx');assert.ok(discussion.includes('commentApi.addComment'));assert.ok(discussion.includes('commentApi.addAdminComment'));
  assert.ok(JSON.parse(read('package.json')).scripts.build.includes('tsconfig.app.json'));
 });
