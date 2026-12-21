@@ -1,5 +1,6 @@
 import { ApiResponse } from '../types';
 import { getApiUrl } from './config';
+import { captureAdminSession, expireAdminSession, isCurrentAdminSession, type AdminSession } from './adminSession';
 import { getPublicSnapshot, selectSnapshot, snapshotEnabled, snapshotEndpoint } from './publicSnapshot';
 
 class ApiError extends Error {
@@ -14,15 +15,14 @@ class ApiError extends Error {
 }
 
 class ApiService {
-  private getHeaders() {
-    const token = localStorage.getItem('adminToken');
+  private getHeaders(token: string | null) {
     return {
       'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {})
     };
   }
 
-  private async handleResponse<T>(response: Response): Promise<ApiResponse<T>> {
+  private async handleResponse<T>(response: Response, session: AdminSession): Promise<ApiResponse<T>> {
     const contentType = response.headers.get('content-type');
     const isJson = contentType?.includes('application/json');
 
@@ -44,8 +44,7 @@ class ApiService {
 
       // Special handling for authentication errors
       if (response.status === 401) {
-        localStorage.removeItem('adminToken');
-        window.dispatchEvent(new CustomEvent('auth:expired'));
+        expireAdminSession(session);
       }
 
       throw new ApiError(errorMessage, response.status, errorData);
@@ -65,6 +64,7 @@ class ApiService {
     endpoint: string,
     method: 'GET' | 'POST' | 'PUT' | 'DELETE',
     body?: unknown,
+    session = captureAdminSession(),
   ): Promise<ApiResponse<T>> {
     const controller = new AbortController();
     const timeoutMs = method === 'GET' ? 15_000 : endpoint.endsWith('/run') ? 60_000 : 30_000;
@@ -72,16 +72,15 @@ class ApiService {
     try {
       const response = await fetch(getApiUrl(endpoint), {
         method,
-        headers: this.getHeaders(),
+        headers: this.getHeaders(session.token),
         signal: controller.signal,
         ...(body === undefined ? {} : { body: JSON.stringify(body) })
       });
       if (method === 'DELETE' && response.status === 401) {
-        localStorage.removeItem('adminToken');
-        window.dispatchEvent(new CustomEvent('auth:expired'));
+        expireAdminSession(session);
         return { error: 'Authentication expired', status: 401 };
       }
-      const result = await this.handleResponse<T>(response);
+      const result = await this.handleResponse<T>(response, session);
       const revision = Number(response.headers.get('X-Saved-Revision'));
       if (method !== 'GET' && Number.isSafeInteger(revision) && revision > 0 && 'data' in result) {
         window.dispatchEvent(new CustomEvent('portfolio:saved', { detail: revision }));
@@ -116,10 +115,12 @@ class ApiService {
   }
 
   async getLive<T>(endpoint: string): Promise<ApiResponse<T>> {
-    const result = await this.attempt<T>(endpoint, 'GET');
+    const session = captureAdminSession();
+    const result = await this.attempt<T>(endpoint, 'GET', undefined, session);
     if ('error' in result && [408, 500, 502, 503, 504].includes(result.status)) {
       await new Promise<void>((resolve) => setTimeout(resolve, 500));
-      return this.attempt<T>(endpoint, 'GET');
+      if (!isCurrentAdminSession(session)) return result;
+      return this.attempt<T>(endpoint, 'GET', undefined, session);
     }
     return result;
   }
