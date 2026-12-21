@@ -6,12 +6,13 @@ export const SNAPSHOT_UPDATED='portfolio:snapshot-updated';
 let current:PublicSnapshot|undefined;
 let inFlight:Promise<PublicSnapshot|undefined>|undefined;
 let lastAttempt=0;
-let bundledInFlight:Promise<PublicSnapshot|undefined>|undefined;
+let coldStart:Promise<PublicSnapshot|undefined>|undefined;
 const isRecord=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
+const forbidden=new Set(['password','password_hash','otp','otp_hash','admins','contacts','notes','contactPage','contactSettings','email','phone','learningsubmissions','dailylearninglogs']);
 function recordHasPrivate(value:unknown):boolean {
  if(Array.isArray(value))return value.some(recordHasPrivate);
  if(!isRecord(value))return false;
- const forbidden=new Set(['password','password_hash','otp','otp_hash','admins','contacts','notes','contactPage','contactSettings','email','phone','learningsubmissions','dailylearninglogs']);
+
  return Object.entries(value).some(([k,v])=>forbidden.has(k)||recordHasPrivate(v));
 }
 export function validateSnapshot(v:unknown):v is PublicSnapshot {
@@ -45,14 +46,19 @@ export function refreshSnapshot(force=false):Promise<PublicSnapshot|undefined>{
 }
 export async function getPublicSnapshot(){
  if(!snapshotEnabled)return undefined;
- if(!current)current=stored();
  if(current){void refreshSnapshot();return current;}
- // Cold start: race the bundled fallback and remote data, then allow a
- // newer remote revision to replace the initial paint.
+ if(coldStart)return coldStart;
+ current=stored();
+ if(current){void refreshSnapshot();return current;}
+ // Share the entire cold-start operation, including storage lookup and
+ // fallback resolution, across concurrent consumers.
  const remote=refreshSnapshot();
- const bundled=bundledInFlight??=fetchSnapshot(import.meta.env.BASE_URL+'data/public.json').then(s=>{apply(s,false);return current;}).catch(()=>undefined).finally(()=>{bundledInFlight=undefined});
- const first=await Promise.race([remote,bundled]);
- return first??(await remote)??(await bundled);
+ const bundled=fetchSnapshot(import.meta.env.BASE_URL+'data/public.json').then(s=>{apply(s,false);return current;}).catch(()=>undefined);
+ coldStart=(async()=>{
+  const first=await Promise.race([remote,bundled]);
+  return first??(await remote)??(await bundled);
+ })().finally(()=>{coldStart=undefined});
+ return coldStart;
 }
 export function snapshotEndpoint(endpoint:string):boolean{
  return ['/projects','/projects/current','/experiences','/experiences/current','/skills','/settings','/learning/plans'].includes(endpoint)||/^\/learning\/plans\/[a-f0-9]{24}$/i.test(endpoint)||/^\/skills\/category\//.test(endpoint);
