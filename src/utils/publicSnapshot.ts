@@ -1,7 +1,10 @@
 import type { PublicSnapshot } from '../types/publicSnapshot';
 const source = import.meta.env.VITE_PUBLIC_DATA_URL as string|undefined;
 export const snapshotEnabled=Boolean(source);
-const key='portfolio.public.v1:'+source;
+const oldKey='portfolio.public.v1:'+source;
+const key='portfolio.public.v2:'+source;
+// Discard the previous cached public snapshot after the privacy correction.
+if(typeof window!=='undefined'&&snapshotEnabled){try{localStorage.removeItem(oldKey);}catch{/* storage unavailable */}}
 export const SNAPSHOT_UPDATED='portfolio:snapshot-updated';
 let current:PublicSnapshot|undefined;
 let inFlight:Promise<PublicSnapshot|undefined>|undefined;
@@ -22,8 +25,21 @@ export function validateSnapshot(v:unknown):v is PublicSnapshot {
  if(v.settings!==null&&v.settings!==undefined&&(!isRecord(v.settings)||!isRecord(v.settings.homePage)||!isRecord(v.settings.visibility)||!isRecord(v.settings.socialLinks)))return false;
  return ['plans','phases','tasks','progress'].every(k=>Array.isArray((v.learning as Record<string,unknown>)[k]));
 }
+// Preserve newer edits; normalize only the former current-role description's known shape.
+function neutralizeLegacyClient(snapshot:PublicSnapshot):PublicSnapshot {
+ const prefix='Leading full-stack development for client platforms, including major contributions to ';
+ const suffix=', a business and personal development platform.';
+ let changed=false;
+ const experience=snapshot.experience.map(item=>{
+  const description=item?.description;
+  if(item?._id!=='68810cfcfaa65a8308707585'||typeof description!=='string'||description.length!==prefix.length+10+suffix.length||!description.startsWith(prefix)||!description.endsWith(suffix))return item;
+  changed=true;
+  return {...item,description:prefix+'a business execution platform.'};
+ });
+ return changed?{...snapshot,experience}:snapshot;
+}
 function stored(){
- try{const value=JSON.parse(localStorage.getItem(key)||'null');return validateSnapshot(value)?value:undefined;}catch{return undefined;}
+ try{const value=JSON.parse(localStorage.getItem(key)||'null');return validateSnapshot(value)?neutralizeLegacyClient(value):undefined;}catch{return undefined;}
 }
 function apply(value:PublicSnapshot,persist=true){
  if(current&&value.revision<current.revision)return;
@@ -34,7 +50,7 @@ function apply(value:PublicSnapshot,persist=true){
 }
 async function fetchSnapshot(url:string):Promise<PublicSnapshot>{
  const ctrl=new AbortController();const timeout=setTimeout(()=>ctrl.abort(),8000);
- try{const r=await fetch(url,{signal:ctrl.signal,cache:'no-cache'});if(!r.ok)throw Error('Snapshot unavailable');const s:unknown=await r.json();if(!validateSnapshot(s))throw Error('Invalid snapshot');return s;}finally{clearTimeout(timeout);}
+ try{const r=await fetch(url,{signal:ctrl.signal,cache:'no-cache'});if(!r.ok)throw Error('Snapshot unavailable');const s:unknown=await r.json();if(!validateSnapshot(s))throw Error('Invalid snapshot');return neutralizeLegacyClient(s);}finally{clearTimeout(timeout);}
 }
 export function refreshSnapshot(force=false):Promise<PublicSnapshot|undefined>{
  if(!source)return Promise.resolve(undefined);

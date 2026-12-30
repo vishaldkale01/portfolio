@@ -17,6 +17,14 @@ check(body);
 if(body.learning.plans.some(p=>p.isPublic===false)||body.projects.some(p=>p.isPublic===false||p.isVisible===false))throw new Error('Hidden content detected');
 const ids=new Set(body.learning.plans.map(p=>p._id));
 if(body.learning.tasks.some(t=>!ids.has(t.planId))||body.learning.phases.some(p=>!ids.has(p.planId)))throw new Error('Orphaned learning document');
+// Prevent the former current-role description from returning in a later refresh.
+const clientPrefix='Leading full-stack development for client platforms, including major contributions to ';
+const clientSuffix=', a business and personal development platform.';
+body.experience=body.experience.map(item=>{
+ const description=item?.description;
+ return item?._id==='68810cfcfaa65a8308707585'&&typeof description==='string'&&description.length===clientPrefix.length+10+clientSuffix.length&&description.startsWith(clientPrefix)&&description.endsWith(clientSuffix)
+  ?{...item,description:clientPrefix+'a business execution platform.'}:item;
+});
 const file=resolve('public/data/public.json');
 try{const prev=JSON.parse(await readFile(file,'utf8'));if(Number.isSafeInteger(prev.revision)&&prev.revision>body.revision)throw new Error('Refusing to overwrite with an older revision');if(prev.revision===body.revision){console.log('Already current, revision '+body.revision);process.exit(0);}}catch(error){if(error.code!=='ENOENT')throw error;}
 await mkdir(resolve('public/data'),{recursive:true});

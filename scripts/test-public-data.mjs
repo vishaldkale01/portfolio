@@ -25,5 +25,10 @@ test('refresh writes valid data, rejects hidden/private/older revisions and pres
   assert.notEqual(run({...actual,revision:actual.revision-1}).status,0);
   assert.notEqual(run(actual,503).status,0);
   assert.equal(readFileSync(dest,'utf8'),before);
+  const legacy='Leading full-stack development for client platforms, including major contributions to ClientName, a business and personal development platform.';
+  assert.equal(run({...actual,revision:actual.revision+1,experience:actual.experience.map((entry,index)=>index===0?{...entry,description:legacy}:entry)}).status,0);
+  const refreshed=JSON.parse(readFileSync(dest,'utf8'));
+  assert.equal(refreshed.revision,actual.revision+1);
+  assert.deepEqual(refreshed.experience,actual.experience);
  } finally{rmSync(dir,{recursive:true,force:true});}
 });
