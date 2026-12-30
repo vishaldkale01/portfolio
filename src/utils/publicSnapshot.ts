@@ -1,7 +1,10 @@
 import type { PublicSnapshot } from '../types/publicSnapshot';
 const source = import.meta.env.VITE_PUBLIC_DATA_URL as string|undefined;
 export const snapshotEnabled=Boolean(source);
-const key='portfolio.public.v1:'+source;
+const oldKey='portfolio.public.v1:'+source;
+const key='portfolio.public.v2:'+source;
+// Discard the previous cached public snapshot after the privacy correction.
+if(typeof window!=='undefined'&&snapshotEnabled){try{localStorage.removeItem(oldKey);}catch{/* storage unavailable */}}
 export const SNAPSHOT_UPDATED='portfolio:snapshot-updated';
 let current:PublicSnapshot|undefined;
 let inFlight:Promise<PublicSnapshot|undefined>|undefined;
